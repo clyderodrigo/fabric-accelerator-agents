@@ -1,0 +1,56 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.9.0/schema.json",
+  "name": "VISUAL_ID",
+  "position": {
+    "x": 20,
+    "y": 160,
+    "z": 1000,
+    "height": 400,
+    "width": 700,
+    "tabOrder": 1000
+  },
+  "visual": {
+    "visualType": "barChart",
+    "query": {
+      "queryState": {
+        "Category": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "__DIM_TABLE__"
+                    }
+                  },
+                  "Property": "__COLUMN__"
+                }
+              },
+              "queryRef": "__DIM_TABLE__.__COLUMN__",
+              "nativeQueryRef": "__COLUMN__",
+              "active": true
+            }
+          ]
+        },
+        "Y": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "__MEASURES_TABLE__"
+                    }
+                  },
+                  "Property": "__MEASURE__"
+                }
+              },
+              "queryRef": "__MEASURES_TABLE__.__MEASURE__",
+              "nativeQueryRef": "__MEASURE__"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

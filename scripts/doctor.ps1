@@ -1,0 +1,9 @@
+# Checks prerequisites and prints installed versions. Installs and enforces nothing. See docs/TOOLING.md.
+function Pin($n){ $p=Get-Content package.json -Raw | ConvertFrom-Json; $p.devDependencies.$n }
+function Chk($n,$hint,$ver){ if(Get-Command $n -ErrorAction SilentlyContinue){ $v=try{ (& $ver 2>&1 | Select-Object -First 1) }catch{''}; "  ok   $n  ($v)" }else{"  MISS $n -> $hint"} }
+Chk az "install Azure CLI (2.71+)" { (az version | ConvertFrom-Json).'azure-cli' }; Chk fab "pip install -r requirements.txt" { fab --version }; Chk python "install Python 3.10+ (scripts/fabric_api.py)" { python --version }; Chk node "needed for the report validator and the fabric-docs MCP (Node 20+)" { node --version }; Chk sqlcmd "install sqlcmd (go-sqlcmd); winget install Microsoft.Sqlcmd installs to C:\Program Files\SqlCmd and may not be on PATH" { sqlcmd --version }
+if(-not (Get-Command sqlcmd -ErrorAction SilentlyContinue) -and (Test-Path "$env:ProgramFiles\SqlCmd\sqlcmd.exe")){"  NOTE sqlcmd exists at $env:ProgramFiles\SqlCmd but is not on PATH -> add that folder to PATH before the m3-replica stage"}
+if(Test-Path node_modules/.bin/powerbi-report-author.cmd){"  ok   powerbi-report-author (project)  (pinned $(Pin '@microsoft/powerbi-report-authoring-cli'))"}else{"  MISS powerbi-report-author -> npm install (in the project folder; needs Node 20+; report validation)"}
+if(Test-Path node_modules/.bin/fabmcp.cmd){"  ok   fabmcp (project)  (pinned $(Pin '@microsoft/fabric-mcp'))"}else{"  MISS fabmcp -> npm install (in the project folder; needs Node 20+; fabric-docs MCP)"}
+az account show *> $null; if($LASTEXITCODE -eq 0){"  ok   az login"}else{"  MISS az login -> az login"}
+if(Test-Path BUILD-CONFIG/CONFIG.json){"  ok   BUILD-CONFIG/CONFIG.json"}else{"  MISS BUILD-CONFIG/CONFIG.json -> run FABRIC-BUILDER.html and export here"}

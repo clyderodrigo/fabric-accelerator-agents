@@ -1,0 +1,36 @@
+{
+  "properties": {
+    "description": "Master Orchestrator. medallion: Bronze-Ingest, then Silver, then Gold. lite: keep only the Gold activity and remove dependsOn. Remove activities that do not apply to the setup.",
+    "activities": [
+      {
+        "name": "Bronze-Ingest",
+        "type": "ExecutePipeline",
+        "typeProperties": {
+          "pipeline": { "referenceName": "__BRONZE_INGEST_PIPELINE_ID__", "type": "PipelineReference" },
+          "waitOnCompletion": true,
+          "parameters": {}
+        }
+      },
+      {
+        "name": "Silver-Curate-Cleanse",
+        "type": "TridentNotebook",
+        "dependsOn": [ { "activity": "Bronze-Ingest", "dependencyConditions": [ "Succeeded" ] } ],
+        "typeProperties": {
+          "notebookId": "__SILVER_NOTEBOOK_ID__",
+          "workspaceId": "__WORKSPACE_ID__",
+          "parameters": {}
+        }
+      },
+      {
+        "name": "Gold-Facts-Dimensions",
+        "type": "TridentNotebook",
+        "dependsOn": [ { "activity": "Silver-Curate-Cleanse", "dependencyConditions": [ "Succeeded" ] } ],
+        "typeProperties": {
+          "notebookId": "__GOLD_NOTEBOOK_ID__",
+          "workspaceId": "__WORKSPACE_ID__",
+          "parameters": {}
+        }
+      }
+    ]
+  }
+}

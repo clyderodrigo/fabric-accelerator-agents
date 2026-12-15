@@ -1,0 +1,3 @@
+expression Server = "__SERVER_FQDN__" meta [IsParameterQuery = true, Type = "Text", IsParameterQueryRequired = true]
+
+expression Database = "__DATABASE_NAME__" meta [IsParameterQuery = true, Type = "Text", IsParameterQueryRequired = true]

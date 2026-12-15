@@ -1,0 +1,16 @@
+[
+  {
+    "table": "MWOHED",
+    "why": "Manufacturing order header: planned and actual dates and quantities",
+    "kpis": ["Schedule Adherence", "Scrap Rate"],
+    "dimensions": ["Item", "Facility"],
+    "reference": "references/m3-reference/tables/mwohed.md"
+  },
+  {
+    "table": "MITMAS",
+    "why": "Item master: item group and description",
+    "kpis": [],
+    "dimensions": ["Item"],
+    "reference": "references/m3-reference/tables/mitmas.md"
+  }
+]

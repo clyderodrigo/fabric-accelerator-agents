@@ -1,0 +1,5 @@
+expression 'DirectLake - Gold' =
+		let
+		    Source = AzureStorage.DataLake("https://onelake.dfs.fabric.microsoft.com/__WORKSPACE_ID__/__GOLD_LAKEHOUSE_ID__", [HierarchicalNavigation=true])
+		in
+		    Source

@@ -1,0 +1,11 @@
+/// KPI measures. One per KPI in REQUIREMENT-PROFILING/catalogue.json, named exactly as the KPI. The table is named '<process> Measures' (never plain 'Measures': reserved by Fabric). Group by stage with displayFolder.
+table '__PROCESS__ Measures'
+
+	/// __KPI_DEFINITION__
+	measure '__KPI_NAME__' = DIVIDE ( SUM ( '__FACT_TABLE__'[__AMOUNT_NAME__] ), 1 )
+		formatString: #,##0.00
+		displayFolder: __STAGE__
+
+	partition '__PROCESS__ Measures' = calculated
+		mode: import
+		source = ROW ( "x", 1 )

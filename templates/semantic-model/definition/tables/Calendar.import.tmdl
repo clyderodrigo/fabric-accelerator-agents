@@ -1,0 +1,49 @@
+/// Calendar built in DAX for the express setup (no Gold layer).
+table 'Calendar'
+	dataCategory: Time
+
+	column Date
+		dataType: dateTime
+		isKey
+		formatString: yyyy-mm-dd
+		summarizeBy: none
+		sourceColumn: [Date]
+
+	column 'Date Key'
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: [Date Key]
+
+	column Year
+		dataType: int64
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: [Year]
+
+	column Quarter
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: [Quarter]
+
+	column Month
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: [Month]
+
+	column Week
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: [Week]
+
+	partition 'Calendar' = calculated
+		mode: import
+		source =
+				ADDCOLUMNS (
+				    CALENDAR ( DATE ( 2000, 1, 1 ), DATE ( 2050, 12, 31 ) ),
+				    "Date Key", YEAR ( [Date] ) * 10000 + MONTH ( [Date] ) * 100 + DAY ( [Date] ),
+				    "Year", YEAR ( [Date] ),
+				    "Quarter", QUARTER ( [Date] ),
+				    "Month", MONTH ( [Date] ),
+				    "Week", WEEKNUM ( [Date], 21 )
+				)

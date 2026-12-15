@@ -1,0 +1,583 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fabric Build Configurator</title>
+<style>
+  :root { --accent:#0f6cbd; --bg:#f6f7f9; --card:#fff; --text:#1d2230; --muted:#5b6475; --line:#d9dde5; --err:#b42318; --ok:#1a7f4b; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--text); background:var(--bg); }
+  header { position:relative; overflow:hidden; padding:26px 24px; color:#fff; display:flex; gap:12px; align-items:center; flex-wrap:wrap;
+    background:linear-gradient(115deg,#0b1f4d 0%,#0f6cbd 48%,#12b5cb 100%); border-bottom:3px solid #7ee0ee; }
+  header svg.bg { position:absolute; inset:0; width:100%; height:100%; opacity:.55; pointer-events:none; }
+  header > :not(svg) { position:relative; }
+  header h1 { font-size:18px; margin:0; flex:1; min-width:240px; color:#fff; text-shadow:0 2px 12px rgba(0,0,0,.25); }
+  header button { border-color:#fff; }
+  header button.secondary { background:rgba(255,255,255,.14); color:#fff; border-color:rgba(255,255,255,.7); }
+  header button:not(.secondary) { background:#fff; color:#0b3a73; font-weight:600; }
+  header button:disabled { opacity:.5; }
+  main { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); gap:20px; padding:20px 24px; max-width:1300px; margin:0 auto; }
+  @media (max-width:900px){ main{ grid-template-columns:1fr; padding:16px; } }
+  section.card { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:16px 18px; margin-bottom:16px; }
+  section.card h2 { font-size:15px; margin:0 0 4px; color:var(--accent); }
+  section.card > p.lead { margin:0 0 12px; color:var(--muted); font-size:13px; }
+  label.f { display:block; font-weight:600; font-size:13px; margin:12px 0 4px; }
+  input[type=text], select { width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:6px; font:inherit; background:#fff; color:inherit; }
+  input:focus, select:focus, button:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+  .row { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; }
+  .err { color:var(--err); font-size:12.5px; margin-top:4px; min-height:0; }
+  .hint { color:var(--muted); font-size:12.5px; margin-top:4px; }
+  .cards { display:grid; gap:8px; }
+  .opt { border:1px solid var(--line); border-radius:8px; padding:10px 12px; cursor:pointer; display:block; }
+  .opt:has(input:checked) { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent); background:#f1f7fd; }
+  .opt input { margin-right:8px; accent-color:var(--accent); }
+  .opt b { font-size:14px; }
+  .opt p { margin:4px 0 0 24px; font-size:13px; color:var(--muted); }
+  .chips { margin:6px 0 0 24px; display:flex; flex-wrap:wrap; gap:4px; align-items:center; font-size:12px; }
+  .chip { background:#eef1f6; border:1px solid var(--line); border-radius:999px; padding:1px 8px; }
+  .chip.end { background:#e4f0fb; border-color:#b6d4f0; }
+  .arrow { color:var(--muted); }
+  .tiles { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin:8px 0 0 24px; }
+  .tile { border:1px solid var(--line); border-radius:6px; padding:6px 8px; font-size:12px; background:#fafbfc; }
+  .tile h4 { margin:0 0 2px; font-size:11px; text-transform:uppercase; letter-spacing:.04em; color:var(--accent); }
+  .tile .n { font-weight:600; color:var(--text); }
+  .tile .d { color:var(--muted); margin-top:2px; }
+  @media (max-width:560px){ .tiles { grid-template-columns:1fr; margin-left:0; } }
+  button { font:inherit; padding:8px 14px; border-radius:6px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; }
+  button.secondary { background:#fff; color:var(--accent); }
+  button:disabled { opacity:.45; cursor:not-allowed; }
+  .preview { position:sticky; top:16px; align-self:start; }
+  pre { margin:0; padding:12px; background:#101828; color:#e6edf7; border-radius:6px; overflow:auto; max-height:46vh; font:12.5px/1.5 ui-monospace,Consolas,monospace; }
+  .foot { margin-top:10px; font-size:13px; }
+  .foot ul { margin:4px 0 0; padding-left:18px; color:var(--err); }
+  .foot .ok { color:var(--ok); font-weight:600; }
+  .tree { margin-top:12px; font:12.5px/1.5 ui-monospace,Consolas,monospace; background:#f1f3f7; border-radius:6px; padding:10px 12px; white-space:pre; overflow:auto; }
+  .banner { position:fixed; top:16px; left:50%; transform:translateX(-50%); z-index:50; width:min(560px,calc(100% - 32px)); display:none; align-items:flex-start; gap:12px;
+    padding:14px 16px; border-radius:10px; font-size:15px; font-weight:600; color:#fff; background:#0f6cbd; box-shadow:0 10px 30px rgba(0,0,0,.28); }
+  .banner.show { display:flex; }
+  .banner.ok { background:#1a7f4b; } .banner.warn { background:#b25e00; } .banner.err { background:#b42318; }
+  .banner .ic { font-size:20px; line-height:1.2; }
+  .banner .msg { flex:1; }
+  .banner .x { background:transparent; border:0; color:#fff; font-size:20px; line-height:1; padding:0 4px; cursor:pointer; }
+  .invalid { border-color:var(--err) !important; }
+  .sub { margin-top:10px; padding-left:12px; border-left:3px solid var(--line); }
+  code { background:#eef1f6; padding:0 4px; border-radius:4px; }
+</style>
+</head>
+<body>
+<header>
+  <svg class="bg" viewBox="0 0 1200 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs><pattern id="g" width="28" height="28" patternUnits="userSpaceOnUse"><path d="M28 0H0V28" fill="none" stroke="#fff" stroke-opacity=".12"/></pattern></defs>
+    <rect width="1200" height="120" fill="url(#g)"/>
+    <g fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1.5">
+      <path d="M620 90 L720 40 L820 75 L930 25 L1040 70 L1150 35"/>
+      <path d="M700 110 L790 95 L900 105 L1010 90 L1120 108" stroke-opacity=".3"/>
+    </g>
+    <g fill="#7ee0ee"><circle cx="720" cy="40" r="5"/><circle cx="820" cy="75" r="5"/><circle cx="930" cy="25" r="6"/><circle cx="1040" cy="70" r="5"/><circle cx="1150" cy="35" r="5"/></g>
+    <g fill="#fff" fill-opacity=".85"><circle cx="620" cy="90" r="4"/><circle cx="790" cy="95" r="3"/><circle cx="1010" cy="90" r="3"/></g>
+    <g fill="#fff" fill-opacity=".16"><rect x="560" y="8" width="46" height="30" rx="6"/><rect x="1090" y="78" width="60" height="30" rx="6"/><rect x="860" y="84" width="40" height="24" rx="6"/></g>
+  </svg>
+  <h1>Fabric Build Configurator <small style="font-weight:400;font-size:12.5px">· export to BUILD-CONFIG/</small></h1>
+  <input type="file" id="file" accept=".json,application/json" hidden>
+  <button class="secondary" id="loadBtn" type="button">Load CONFIG.json</button>
+  <button id="exportBtn" type="button">Export CONFIG.json</button>
+</header>
+
+<main>
+<div>
+  <div id="banner" class="banner" role="status" aria-live="polite"><span class="ic" id="bannerIcon"></span><span class="msg" id="bannerMsg"></span><button class="x" id="bannerX" type="button" aria-label="Dismiss">×</button></div>
+
+  <section class="card">
+    <h2>1 · Business</h2>
+    <p class="lead">Name of the business entity. Used in names and, for production, as the environment label.</p>
+    <label class="f" for="business">Business</label>
+    <input type="text" id="business" autocomplete="off" spellcheck="false">
+    <div class="err" id="e-business"></div>
+  </section>
+
+  <section class="card">
+    <h2>2 · Sample source: M3</h2>
+    <p class="lead">A SQL database (<code>M3Replica</code>) loaded with simulated Infor M3 table structures and data, in schema <code>{source}_{process}</code>. Industry and process drive requirement profiling, which decides the tables to replicate from <code>references/m3-reference</code>. Profiling is the planning step before any build.</p>
+    <div class="row">
+      <div>
+        <label class="f" for="industry">Industry</label>
+        <select id="industry"></select>
+        <input type="text" id="industryCustom" class="sub" style="display:none;margin-top:8px" placeholder="Type industry" autocomplete="off">
+        <div class="err" id="e-industry"></div>
+      </div>
+      <div>
+        <label class="f" for="process">Business process</label>
+        <select id="process"></select>
+        <input type="text" id="processCustom" class="sub" style="display:none;margin-top:8px" placeholder="Type process" autocomplete="off">
+        <div class="err" id="e-process"></div>
+      </div>
+    </div>
+    <div class="row">
+      <div>
+        <label class="f" for="years">Years of data</label>
+        <select id="years"></select>
+        <div class="err" id="e-years"></div>
+      </div>
+      <div>
+        <label class="f" for="volume">Volume</label>
+        <select id="volume">
+          <option value="small">Small</option><option value="medium">Medium</option><option value="large">Large</option>
+        </select>
+        <div class="err" id="e-volume"></div>
+      </div>
+    </div>
+    <div class="hint" id="schemaHint"></div>
+  </section>
+
+  <section class="card">
+    <h2>3 · Environment</h2>
+    <label class="f" for="environment">Environment</label>
+    <select id="environment"></select>
+    <div class="err" id="e-environment"></div>
+  </section>
+
+  <section class="card">
+    <h2>4 · Data engineering setup</h2>
+    <div class="cards" id="deCards" role="radiogroup" aria-label="Data engineering setup"></div>
+    <div class="err" id="e-de"></div>
+  </section>
+
+  <section class="card">
+    <h2>5 · Workspaces</h2>
+    <p class="lead">Layout of the platform in Fabric, and whether to create workspaces or reuse existing ones.</p>
+    <div class="cards" id="wsCards" role="radiogroup" aria-label="Workspace setup"></div>
+    <div class="err" id="e-wsSetup"></div>
+    <label class="f" for="wsMode">Workspaces</label>
+    <select id="wsMode">
+      <option value="create">Create workspaces</option>
+      <option value="existing">Use existing workspaces</option>
+    </select>
+    <div class="err" id="e-wsMode"></div>
+    <div id="linksBox" class="sub" style="display:none">
+      <div class="hint">Paste the workspace link(s). New data loads into a new schema (<code>{source}_{process}</code>, e.g. <code>m3_{process}</code>).</div>
+      <div id="linkFields"></div>
+      <div class="hint" style="margin-top:12px">Names of the existing data stores to use, exactly as they appear in the workspace. The build uses these names as given; it does not search for alternatives. Stores your data engineering setup does not use are not asked for.</div>
+      <div id="storeFields"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>6 · Analytics depth</h2>
+    <p class="lead">How rich the output is. <b>Standard</b> is the baseline; <b>Extended</b> adds more questions, KPIs and cuts, denser report pages, and deeper agent answers.</p>
+    <div class="cards" id="depthCards" role="radiogroup" aria-label="Analytics depth"></div>
+    <div class="err" id="e-depth"></div>
+  </section>
+</div>
+
+<aside class="preview">
+  <section class="card">
+    <h2>Preview · CONFIG.json</h2>
+    <p class="lead">Exactly what will be exported.</p>
+    <pre id="json" aria-live="polite"></pre>
+    <div class="foot" id="foot"></div>
+    <div class="tree" id="tree" aria-label="Resulting workspace layout"></div>
+  </section>
+</aside>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  var INDUSTRIES = ['Chemicals','Food and Beverage','Fashion','Manufacturing','Equipment','Distribution'];
+  var PROCESSES = ['Executive','Sales and Customer','Procurement and Suppliers','Inventory and Warehouse','Supply Chain Planning','Production and Maintenance','Quality and Compliance','Finance and Costing'];
+  var SETUPS = {
+    express:   { label:'Express',   flow:['Source','Semantic model'], desc:'Fastest path: the semantic model reads the source directly.' },
+    lite:      { label:'Lite',      flow:['Source','Gold Lakehouse','Semantic model'], desc:'One curated Gold lakehouse between source and model.' },
+    medallion: { label:'Medallion', flow:['Source','Bronze','Silver','Gold','Semantic model'], desc:'Full Bronze, Silver and Gold lakehouses.' }
+  };
+  var WS = {
+    multi:  { label:'Multi-workspace',  flow:['Data Engineering','Analytics Platform','{process} Analytics'], desc:'Three workspaces: the third is named after the process.' },
+    single: { label:'Single workspace', flow:['One workspace','3 top-level folders'], desc:'The three areas become numbered folders (01 Data Engineering, 02 Analytics Platform, 03 {process} Analytics) in one workspace.' }
+  };
+  var DEPTH = {
+    standard: { label:'Standard', tiles:[
+      { t:'Catalogue', n:'4+ questions/stage · 25+ KPIs · 5+ cut-bys/question', d:'Headline, diagnostic, trend, variance, ratio and benchmark KPIs' },
+      { t:'Report', n:'5+ pages/stage · 8+ visuals/page', d:'Scorecard, KPI cards, trend, breakdown, top-N, tables, slicers per stage' },
+      { t:'Data agent', n:'10+ examples/question', d:'Value, trend, comparison, visual, drivers, outliers, follow-ups' }] },
+    extended: { label:'Extended', tiles:[
+      { t:'Catalogue', n:'6+ questions/stage · 40+ KPIs · 8+ cut-bys/question', d:'Headline, diagnostic, trend, variance, ratio and benchmark KPIs' },
+      { t:'Report', n:'8+ pages/stage · 8+ visuals/page', d:'Adds drill-through and tooltip pages and bookmarks for the main cuts' },
+      { t:'Data agent', n:'20+ examples/question', d:'Value, trend, comparison, visual, drivers, outliers, follow-ups' }] }
+  };
+  var KNOWN = ['business','industry','process','environment','dataEngineeringSetup','workspaceSetup','workspaceMode','existingWorkspaces','sampleSource','analyticsDepth','existingStores'];
+  var LINK_FIELDS = {
+    single: [['single','Workspace link']],
+    multi:  [['dataEngineering','Data Engineering workspace link'],['analyticsPlatform','Analytics Platform workspace link'],['processAnalytics','{process} Analytics workspace link (report and agent)']]
+  };
+  var STORE_LABELS = { m3Replica:'M3Replica SQL database name', bronze:'Bronze lakehouse name', silver:'Silver lakehouse name', gold:'Gold lakehouse name' };
+  var STORE_FIELDS = { express:['m3Replica'], lite:['m3Replica','gold'], medallion:['m3Replica','bronze','silver','gold'] };
+  var STORE_DEFAULTS = { m3Replica:'M3Replica', bronze:'Bronze', silver:'Silver', gold:'Gold' };
+  var NAME_BAD = /[\/\\:*?"<>|#%&]/;
+  var NAME_MSG = 'Cannot contain & / \\ : * ? " < > | # % (Fabric rejects them). Use "and" instead of &.';
+  var URL_RE = /^https:\/\/(app\.fabric\.microsoft\.com|app\.powerbi\.com)\/groups\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(\/|\?|$)/i;
+
+  var $ = function (id) { return document.getElementById(id); };
+  var state, extra, sampleExtra, loadErrors, dirHandle = null;
+
+  function defaults() {
+    state = { business:'FTXBIZ', industry:'Manufacturing', industryCustom:'', process:'Production & Maintenance', processCustom:'',
+      env:'DEV', de:'lite', wsSetup:'multi', wsMode:'create', links:{}, stores:{ m3Replica:'M3Replica', bronze:'Bronze', silver:'Silver', gold:'Gold' }, years:'3', volume:'small',
+      depth:'standard' };
+    extra = {}; sampleExtra = {}; loadErrors = {};
+  }
+
+  function slug(s) { return String(s).toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,''); }
+  function isCustomSel(v) { return v === 'Custom'; }
+
+  // ---------- build static controls ----------
+  function fillSelect(sel, items, customLabel) {
+    sel.innerHTML = '';
+    items.forEach(function (i) { var o = document.createElement('option'); o.value = i; o.textContent = i; sel.appendChild(o); });
+    var c = document.createElement('option'); c.value = 'Custom'; c.textContent = 'Custom…'; sel.appendChild(c);
+    var blank = document.createElement('option'); blank.value = ''; blank.textContent = '— select —'; blank.hidden = true; sel.insertBefore(blank, sel.firstChild);
+  }
+  function chips(flow) {
+    return '<div class="chips">' + flow.map(function (c, i) {
+      return (i ? '<span class="arrow">→</span>' : '') + '<span class="chip' + (i === flow.length - 1 ? ' end' : '') + '">' + c + '</span>';
+    }).join('') + '</div>';
+  }
+  function buildCards(box, name, map) {
+    box.innerHTML = Object.keys(map).map(function (k) {
+      var m = map[k];
+      var body = m.tiles ? '<div class="tiles">' + m.tiles.map(function (x) { return '<div class="tile"><h4>' + x.t + '</h4><div class="n">' + x.n + '</div><div class="d">' + x.d + '</div></div>'; }).join('') + '</div>'
+        : chips(m.flow) + '<p>' + m.desc + '</p>';
+      return '<label class="opt"><input type="radio" name="' + name + '" value="' + k + '"><b>' + m.label + '</b>' + body + '</label>';
+    }).join('');
+  }
+
+  // ---------- model -> export ----------
+  function textVal(choice, custom) { return isCustomSel(choice) ? custom.trim() : choice; }
+  function build() {
+    var errors = {};
+    var b = state.business;
+    if (!b) errors.business = 'Required.';
+    else if (!/^[A-Za-z0-9_-]+$/.test(b)) errors.business = 'Letters, digits, _ and - only.';
+
+    var industry = textVal(state.industry, state.industryCustom);
+    if (!state.industry) errors.industry = 'Required.';
+    else if (!industry) errors.industry = 'Enter a custom industry.';
+    else if (NAME_BAD.test(industry)) errors.industry = NAME_MSG;
+    var process = textVal(state.process, state.processCustom);
+    if (!state.process) errors.process = 'Required.';
+    else if (!process) errors.process = 'Enter a custom process.';
+    else if (NAME_BAD.test(process)) errors.process = NAME_MSG;
+
+    var environment = null;
+    if (state.env === 'DEV') environment = '[DEV]';
+    else if (state.env === 'TST') environment = '[TST]';
+    else if (state.env === 'NONE') environment = '';
+    else if (state.env === 'PRD') { environment = b; if (!b) errors.environment = 'Production uses the business name, which is required.'; }
+    else errors.environment = 'Select an environment.';
+
+    if (!SETUPS[state.de]) errors.de = 'Select a data engineering setup.';
+    if (!WS[state.wsSetup]) errors.wsSetup = 'Select a workspace setup.';
+    if (state.wsMode !== 'create' && state.wsMode !== 'existing') errors.wsMode = 'Select create or existing.';
+
+    var yrs = parseInt(state.years, 10);
+    if (!/^\d+$/.test(state.years) || yrs < 1 || yrs > 10) errors.years = 'Whole number 1–10.';
+    if (['small','medium','large'].indexOf(state.volume) < 0) errors.volume = 'Select a volume.';
+
+    var out = {
+      business: b, industry: industry, process: process, environment: environment,
+      dataEngineeringSetup: state.de, workspaceSetup: state.wsSetup, workspaceMode: state.wsMode
+    };
+    if (state.wsMode === 'existing' && WS[state.wsSetup]) {
+      var ew = {}; var linkErrs = {};
+      LINK_FIELDS[state.wsSetup].forEach(function (f) {
+        var v = (state.links[f[0]] || '').trim();
+        if (!v) linkErrs[f[0]] = 'Required.';
+        else if (!URL_RE.test(v)) linkErrs[f[0]] = 'Expected https://app.fabric.microsoft.com/groups/{workspace-guid}';
+        ew[f[0]] = v;
+      });
+      out.existingWorkspaces = ew;
+      if (Object.keys(linkErrs).length) errors.links = linkErrs;
+      var es = {}; var storeErrs = {};
+      (STORE_FIELDS[state.de] || []).forEach(function (k) {
+        var v = (state.stores[k] || '').trim();
+        if (!v) storeErrs[k] = 'Required.';
+        else if (NAME_BAD.test(v)) storeErrs[k] = NAME_MSG;
+        es[k] = v;
+      });
+      out.existingStores = es;
+      if (Object.keys(storeErrs).length) errors.stores = storeErrs;
+    }
+    var ss = { source: 'm3', years: yrs, volume: state.volume };
+    Object.keys(sampleExtra).forEach(function (k) { ss[k] = sampleExtra[k]; });
+    out.sampleSource = ss;
+    if (!DEPTH[state.depth]) errors.depth = 'Select standard or extended.';
+    out.analyticsDepth = state.depth;
+    Object.keys(extra).forEach(function (k) { out[k] = extra[k]; });
+
+    // load-time errors that haven't been resolved by user edits
+    Object.keys(loadErrors).forEach(function (k) { if (!errors[k]) errors[k] = loadErrors[k]; });
+    return { out: out, errors: errors, environment: environment };
+  }
+
+  // ---------- render ----------
+  function treeText(r) {
+    var env = r.environment === null ? '{environment}' : r.environment;
+    var n = function (a) { return env ? env + ' ' + a : a; };
+    var pn = r.out.process || '{process}';
+    var items = [
+      ['Data Engineering', ['Pipeline: Master Orchestrator','Variable Library: ControlLibrary'].concat(
+         state.de === 'medallion' ? ['Lakehouse: Bronze'] : []).concat(
+         ['Folder: 00 Sample Source  (SQL database: M3Replica)'],
+         state.de === 'medallion' ? ['Folder: 01 Bronze Stage','Folder: 02 Silver Stage'] : [],
+         state.de !== 'express' ? ['Folder: 03 Gold Stage'] : [])],
+      ['Analytics Platform', (state.de === 'medallion' ? ['Lakehouse: Silver'] : []).concat(
+         state.de !== 'express' ? ['Lakehouse: Gold'] : [], ['Semantic model: ' + pn + ' Analytics'])],
+      [pn + ' Analytics', ['Report: ' + pn + ' Scorecard x Performance','Agent: ' + pn + ' Agent']]
+    ];
+    var lines = [];
+    if (state.wsSetup === 'single') {
+      lines.push('Workspace: ' + (env ? env + ' ' : '') + (r.out.business || '{business}'));
+      items.forEach(function (g, gi) {
+        lines.push('  Folder: 0' + (gi + 1) + ' ' + g[0]);
+        g[1].forEach(function (c) { lines.push('    ' + c); });
+      });
+    } else {
+      items.forEach(function (g) {
+        lines.push('Workspace: ' + n(g[0]));
+        g[1].forEach(function (c) { lines.push('  ' + c); });
+      });
+    }
+    if (state.wsMode === 'existing') lines.push('', '(existing workspaces: the named stores are used as given; data loads to schema m3_' + (slug(r.out.process) || '{process}') + ')');
+    return lines.join('\n');
+  }
+
+  function render(skipInputs) {
+    var r = build();
+    $('json').textContent = JSON.stringify(r.out, null, 2);
+    var e = r.errors;
+    var set = function (id, msg) { $('e-' + id).textContent = msg || ''; };
+    set('business', e.business); set('industry', e.industry); set('process', e.process); set('environment', e.environment);
+    set('de', e.de); set('wsSetup', e.wsSetup); set('wsMode', e.wsMode); set('depth', e.depth);
+    set('years', e.years); set('volume', e.volume);
+    $('business').classList.toggle('invalid', !!e.business);
+
+    // option labels / visibility
+    $('industryCustom').style.display = isCustomSel(state.industry) ? '' : 'none';
+    $('processCustom').style.display = isCustomSel(state.process) ? '' : 'none';
+    var prd = $('environment').querySelector('option[value="PRD"]');
+    if (prd) prd.textContent = '[PRD] ' + (state.business || '{business}');
+    $('linksBox').style.display = state.wsMode === 'existing' ? '' : 'none';
+    renderLinks(e.links || {});
+    renderStores(e.stores || {});
+    $('schemaHint').innerHTML = 'Source, Bronze, Silver and Gold all load into schema <code>m3_' + (slug(r.out.process) || '{process}') + '</code> (<code>{source}_{process}</code>); lakehouses are schema-enabled.';
+
+    // sync controls (not while the user is typing in them)
+    if (!skipInputs) {
+      $('business').value = state.business;
+      $('industry').value = state.industry; $('industryCustom').value = state.industryCustom;
+      $('process').value = state.process; $('processCustom').value = state.processCustom;
+      $('environment').value = state.env || '';
+      $('wsMode').value = state.wsMode;
+      $('years').value = state.years; $('volume').value = state.volume;
+    }
+    document.querySelectorAll('input[name=de]').forEach(function (x) { x.checked = x.value === state.de; });
+    document.querySelectorAll('input[name=ws]').forEach(function (x) { x.checked = x.value === state.wsSetup; });
+    document.querySelectorAll('input[name=depth]').forEach(function (x) { x.checked = x.value === state.depth; });
+
+    var msgs = [];
+    Object.keys(e).forEach(function (k) {
+      if (k === 'links') Object.keys(e.links).forEach(function (l) { msgs.push(l + ': ' + e.links[l]); });
+      else if (k === 'stores') Object.keys(e.stores).forEach(function (l) { msgs.push(l + ': ' + e.stores[l]); });
+      else msgs.push(k + ': ' + e[k]);
+    });
+    $('foot').innerHTML = msgs.length
+      ? '<b>Fix before export:</b><ul>' + msgs.map(function (m) { return '<li>' + m.replace(/</g,'&lt;') + '</li>'; }).join('') + '</ul>'
+      : '<span class="ok">Valid. Ready to export.</span>';
+    $('exportBtn').disabled = msgs.length > 0;
+    $('tree').textContent = treeText(r);
+  }
+
+  function renderLinks(linkErrs) {
+    var box = $('linkFields');
+    var fields = LINK_FIELDS[state.wsSetup] || [];
+    var sig = state.wsSetup;
+    if (box.dataset.sig !== sig) {
+      box.dataset.sig = sig;
+      box.innerHTML = fields.map(function (f) {
+        return '<label class="f" for="l-' + f[0] + '">' + f[1] + '</label><input type="text" id="l-' + f[0] + '" data-key="' + f[0] + '" placeholder="https://app.fabric.microsoft.com/groups/…" autocomplete="off" spellcheck="false"><div class="err" id="le-' + f[0] + '"></div>';
+      }).join('');
+      box.querySelectorAll('input').forEach(function (inp) {
+        inp.value = state.links[inp.dataset.key] || '';
+        inp.addEventListener('input', function () { state.links[inp.dataset.key] = inp.value; render(true); });
+      });
+    }
+    fields.forEach(function (f) {
+      var el = $('le-' + f[0]); if (!el) return;
+      var v = (state.links[f[0]] || '').trim(), m = URL_RE.exec(v);
+      el.textContent = linkErrs[f[0]] || '';
+      if (m && !linkErrs[f[0]]) { el.style.color = 'var(--muted)'; el.textContent = 'Workspace ID ' + m[2].toLowerCase(); }
+      else el.style.color = '';
+    });
+    box.querySelectorAll('input').forEach(function (inp) { inp.value !== (state.links[inp.dataset.key] || '') && (inp.value = state.links[inp.dataset.key] || ''); });
+  }
+
+  function renderStores(errs) {
+    var box = $('storeFields');
+    var fields = STORE_FIELDS[state.de] || [];
+    var sig = state.de;
+    if (box.dataset.sig !== sig) {
+      box.dataset.sig = sig;
+      box.innerHTML = fields.map(function (k) {
+        return '<label class="f" for="s-' + k + '">' + STORE_LABELS[k] + '</label><input type="text" id="s-' + k + '" data-key="' + k + '" autocomplete="off" spellcheck="false"><div class="err" id="se-' + k + '"></div>';
+      }).join('');
+      box.querySelectorAll('input').forEach(function (inp) {
+        inp.value = state.stores[inp.dataset.key] || '';
+        inp.addEventListener('input', function () { state.stores[inp.dataset.key] = inp.value; render(true); });
+      });
+    }
+    fields.forEach(function (k) { var el = $('se-' + k); if (el) el.textContent = errs[k] || ''; });
+    box.querySelectorAll('input').forEach(function (inp) { inp.value !== (state.stores[inp.dataset.key] || '') && (inp.value = state.stores[inp.dataset.key] || ''); });
+  }
+
+  // ---------- events ----------
+  function clearLoad(k) { delete loadErrors[k]; }
+  function wire() {
+    $('business').addEventListener('input', function () { state.business = this.value; clearLoad('business'); clearLoad('environment'); render(true); });
+    $('industry').addEventListener('change', function () { state.industry = this.value; clearLoad('industry'); render(true); });
+    $('industryCustom').addEventListener('input', function () { state.industryCustom = this.value; clearLoad('industry'); render(true); });
+    $('process').addEventListener('change', function () { state.process = this.value; clearLoad('process'); render(true); });
+    $('processCustom').addEventListener('input', function () { state.processCustom = this.value; clearLoad('process'); render(true); });
+    $('environment').addEventListener('change', function () { state.env = this.value; clearLoad('environment'); render(true); });
+    $('wsMode').addEventListener('change', function () { state.wsMode = this.value; clearLoad('wsMode'); render(true); });
+    $('years').addEventListener('change', function () { state.years = this.value; clearLoad('years'); render(true); });
+    $('volume').addEventListener('change', function () { state.volume = this.value; clearLoad('volume'); render(true); });
+    document.addEventListener('change', function (ev) {
+      var t = ev.target;
+      if (t.name === 'de') { state.de = t.value; clearLoad('de'); render(true); }
+      if (t.name === 'ws') { state.wsSetup = t.value; clearLoad('wsSetup'); render(true); }
+      if (t.name === 'depth') { state.depth = t.value; clearLoad('depth'); render(true); }
+    });
+    $('loadBtn').addEventListener('click', function () { $('file').click(); });
+    $('file').addEventListener('change', onFile);
+    $('exportBtn').addEventListener('click', doExport);
+  }
+
+  var bannerTimer;
+  function banner(msg, kind) {
+    var b = $('banner'); kind = kind || 'info';
+    $('bannerMsg').textContent = msg || '';
+    $('bannerIcon').textContent = kind === 'ok' ? '✔' : kind === 'err' ? '✖' : kind === 'warn' ? '⚠' : 'ℹ';
+    b.className = 'banner' + (msg ? ' show ' + kind : '');
+    clearTimeout(bannerTimer);
+    if (msg && kind === 'ok') bannerTimer = setTimeout(function () { banner(''); }, 12000);
+  }
+  $('bannerX').addEventListener('click', function () { banner(''); });
+
+  // ---------- load ----------
+  function onFile() {
+    var f = this.files[0]; this.value = '';
+    if (!f) return;
+    var rd = new FileReader();
+    rd.onload = function () {
+      var j;
+      try { j = JSON.parse(rd.result); } catch (e) { banner('Could not load: not valid JSON.', 'err'); return; }
+      if (!j || typeof j !== 'object' || Array.isArray(j)) { banner('Could not load: expected a JSON object.', 'err'); return; }
+      applyLoaded(j); banner('Loaded ' + f.name + '. Unknown keys are kept and written back on export.', 'ok');
+    };
+    rd.readAsText(f);
+  }
+
+  function pick(choices, val, label, errKey) {
+    if (choices.indexOf(val) >= 0) return val;
+    loadErrors[errKey] = '"' + val + '" is not a valid ' + label + '.';
+    return null;
+  }
+
+  function applyLoaded(j) {
+    defaults();
+    state.business = typeof j.business === 'string' ? j.business : '';
+    // industry / process: option, else Custom text
+    [['industry','industryCustom',INDUSTRIES],['process','processCustom',PROCESSES]].forEach(function (p) {
+      var v = j[p[0]];
+      if (typeof v !== 'string' || !v.trim()) { state[p[0]] = ''; loadErrors[p[0]] = 'Missing ' + p[0] + ' in file.'; }
+      else if (p[2].indexOf(v) >= 0) state[p[0]] = v;
+      else { state[p[0]] = 'Custom'; state[p[1]] = v; }
+    });
+    // environment
+    var env = j.environment;
+    if (env === '[DEV]') state.env = 'DEV';
+    else if (env === '[TST]') state.env = 'TST';
+    else if (env === '') state.env = 'NONE';
+    else if (typeof env === 'string' && env && env === j.business) state.env = 'PRD';
+    else { state.env = ''; loadErrors.environment = 'Environment "' + env + '" is not [DEV], [TST], empty (none) or the business name.'; }
+    if (j.dataEngineeringSetup === undefined) state.de = 'lite';
+    else state.de = pick(Object.keys(SETUPS), j.dataEngineeringSetup, 'data engineering setup', 'de');
+    if (j.workspaceSetup === undefined) state.wsSetup = 'multi';
+    else state.wsSetup = pick(Object.keys(WS), j.workspaceSetup, 'workspace setup', 'wsSetup');
+    if (j.workspaceMode === undefined) state.wsMode = 'create';
+    else state.wsMode = pick(['create','existing'], j.workspaceMode, 'workspace mode', 'wsMode');
+    if (j.existingWorkspaces && typeof j.existingWorkspaces === 'object') {
+      Object.keys(j.existingWorkspaces).forEach(function (k) { state.links[k] = String(j.existingWorkspaces[k]); });
+    }
+    if (j.existingStores && typeof j.existingStores === 'object') {
+      Object.keys(j.existingStores).forEach(function (k) { state.stores[k] = String(j.existingStores[k]); });
+    }
+    var ss = j.sampleSource;
+    if (ss && typeof ss === 'object' && !Array.isArray(ss)) {
+      if (ss.years !== undefined) { state.years = String(ss.years); }
+      if (ss.volume !== undefined) { state.volume = String(ss.volume); }
+      Object.keys(ss).forEach(function (k) { if (['source','years','volume'].indexOf(k) < 0) sampleExtra[k] = ss[k]; });
+    }
+    var ad = j.analyticsDepth;
+    if (typeof ad === 'string') state.depth = pick(Object.keys(DEPTH), ad, 'analytics depth', 'depth');
+    else if (ad && typeof ad === 'object' && !Array.isArray(ad)) {
+      // legacy {catalogue, report, agent}: extended only if any area was extended
+      var lv = [ad.catalogue, ad.report, ad.agent].filter(function (v) { return v !== undefined; });
+      state.depth = lv.indexOf('extended') >= 0 ? 'extended' : 'standard';
+    }
+    Object.keys(j).forEach(function (k) { if (KNOWN.indexOf(k) < 0) extra[k] = j[k]; });
+    $('linkFields').dataset.sig = ''; $('storeFields').dataset.sig = '';
+    render(false);
+  }
+
+  // ---------- export ----------
+  async function doExport() {
+    var r = build();
+    if (Object.keys(r.errors).length) return;
+    var text = JSON.stringify(r.out, null, 2) + '\n';
+    if (window.showDirectoryPicker) {
+      try {
+        if (!dirHandle) dirHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
+        var fh = await dirHandle.getFileHandle('CONFIG.json', { create: true });
+        var w = await fh.createWritable(); await w.write(text); await w.close();
+        banner('CONFIG.json saved to the "' + dirHandle.name + '" folder.' + (dirHandle.name === 'BUILD-CONFIG' ? '' : ' Tip: the agents expect it in the project BUILD-CONFIG folder.'), dirHandle.name === 'BUILD-CONFIG' ? 'ok' : 'warn');
+        return;
+      } catch (e) {
+        if (e && e.name === 'AbortError') return;
+        dirHandle = null;
+        banner('Could not write to the folder (' + (e && e.message || e) + '). Downloading instead.', 'warn');
+      }
+    } else {
+      banner('This browser has no folder picker, so CONFIG.json was downloaded. Move it into the BUILD-CONFIG folder.', 'warn');
+    }
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+    a.download = 'CONFIG.json'; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  }
+
+  // ---------- init ----------
+  fillSelect($('industry'), INDUSTRIES);
+  fillSelect($('process'), PROCESSES);
+  $('years').innerHTML = [1,2,3,4,5,6,7,8,9,10].map(function (n) { return '<option value="' + n + '">' + n + (n === 1 ? ' year' : ' years') + '</option>'; }).join('');
+  $('environment').innerHTML = '<option value="" hidden>— select —</option><option value="NONE">None (no prefix)</option><option value="DEV">[DEV]</option><option value="TST">[TST]</option><option value="PRD">[PRD]</option>';
+  buildCards($('deCards'), 'de', SETUPS);
+  buildCards($('wsCards'), 'ws', WS);
+  buildCards($('depthCards'), 'depth', DEPTH);
+  defaults();
+  wire();
+  render(false);
+})();
+</script>
+</body>
+</html>

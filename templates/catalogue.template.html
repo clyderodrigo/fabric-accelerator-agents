@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Question-KPI-Dimension Catalogue</title>
+<style>
+  :root { --accent:#0f6cbd; --bg:#f6f7f9; --card:#fff; --text:#1d2230; --muted:#5b6475; --line:#d9dde5; --hl:#fff4c2; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--text); background:var(--bg); }
+  header { position:relative; overflow:hidden; padding:26px 24px; color:#fff;
+    background:linear-gradient(115deg,#0b1f4d 0%,#0f6cbd 48%,#12b5cb 100%); border-bottom:3px solid #7ee0ee; }
+  header svg.bg { position:absolute; inset:0; width:100%; height:100%; opacity:.55; pointer-events:none; }
+  header > :not(svg) { position:relative; }
+  header h1 { margin:0; font-size:20px; color:#fff; text-shadow:0 2px 12px rgba(0,0,0,.25); }
+  header p { margin:4px 0 0; color:rgba(255,255,255,.9); font-size:13px; }
+  main { max-width:1200px; margin:0 auto; padding:20px 24px; }
+  h2 { font-size:17px; margin:28px 0 10px; }
+  details.stage { background:var(--card); border:1px solid var(--line); border-radius:8px; margin-bottom:12px; }
+  details.stage > summary { cursor:pointer; padding:12px 16px; font-weight:600; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { text-align:left; padding:8px 12px; border-top:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-weight:600; font-size:12.5px; }
+  tr.q { cursor:pointer; } tr.q:hover { background:#f1f7fd; }
+  tr.q.active { background:var(--hl); }
+  a.ref { color:var(--accent); text-decoration:none; border-bottom:1px dotted var(--accent); }
+  .tag { display:inline-block; margin:0 4px 4px 0; padding:1px 8px; border-radius:999px; background:#eef1f6; border:1px solid var(--line); font-size:12.5px; }
+  .tag.on { background:var(--hl); border-color:#e0c200; }
+  .ref-table { background:var(--card); border:1px solid var(--line); border-radius:8px; overflow:auto; }
+  tr.flash td { background:var(--hl); }
+  .used a { margin-right:8px; }
+  /* Industry / process specialised KPIs */
+  :root { --s-industry:#7a3fb5; --s-process:#0b7a75; --s-both:#c2410c; }
+  .tag.spec { font-weight:600; }
+  .tag.spec-industry { border-color:var(--s-industry); color:var(--s-industry); }
+  .tag.spec-process { border-color:var(--s-process); color:var(--s-process); }
+  .tag.spec-industry-process { border-color:var(--s-both); color:var(--s-both); }
+  .badge { display:inline-block; padding:0 8px; border-radius:4px; font-size:11.5px; font-weight:700; color:#fff; white-space:nowrap; }
+  .badge.industry { background:var(--s-industry); } .badge.process { background:var(--s-process); } .badge.industry-process { background:var(--s-both); } .badge.generic { background:#8a93a5; }
+  .legend { margin:10px 0 0; font-size:13px; color:var(--muted); display:flex; flex-wrap:wrap; gap:6px 14px; align-items:center; }
+  .legend label { cursor:pointer; color:var(--text); font-weight:600; }
+  tr.hide { display:none; }
+  tr.spec-row td:first-child { box-shadow:inset 3px 0 0 var(--s-both); }
+  .why { display:block; color:var(--muted); font-size:12.5px; margin-top:2px; }
+  @media (max-width:700px){ main{ padding:14px; } }
+</style>
+</head>
+<body>
+<header>
+  <svg class="bg" viewBox="0 0 1200 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs><pattern id="g" width="28" height="28" patternUnits="userSpaceOnUse"><path d="M28 0H0V28" fill="none" stroke="#fff" stroke-opacity=".12"/></pattern></defs>
+    <rect width="1200" height="120" fill="url(#g)"/>
+    <g fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1.5">
+      <path d="M620 90 L720 40 L820 75 L930 25 L1040 70 L1150 35"/>
+      <path d="M700 110 L790 95 L900 105 L1010 90 L1120 108" stroke-opacity=".3"/>
+    </g>
+    <g fill="#7ee0ee"><circle cx="720" cy="40" r="5"/><circle cx="820" cy="75" r="5"/><circle cx="930" cy="25" r="6"/><circle cx="1040" cy="70" r="5"/><circle cx="1150" cy="35" r="5"/></g>
+    <g fill="#fff" fill-opacity=".85"><circle cx="620" cy="90" r="4"/><circle cx="790" cy="95" r="3"/><circle cx="1010" cy="90" r="3"/></g>
+    <g fill="#fff" fill-opacity=".16"><rect x="560" y="8" width="46" height="30" rx="6"/><rect x="1090" y="78" width="60" height="30" rx="6"/><rect x="860" y="84" width="40" height="24" rx="6"/></g>
+  </svg>
+  <div><h1 id="title"></h1><p id="sub">Click a question to highlight its KPIs and dimension attributes. Click a highlighted KPI or attribute to jump to its definition.</p></div>
+</header>
+<main>
+  <p id="spec-summary" style="font-weight:600;margin:0 0 6px"></p>
+  <div class="legend"><span><span class="badge industry">Industry</span> matters because of the industry</span><span><span class="badge process">Process</span> specific to this process</span><span><span class="badge industry-process">Industry + process</span> specific to both</span><span><span class="badge generic">Generic</span></span><label><input type="checkbox" id="only-spec"> Specialised only</label></div>
+  <h2>Catalogue</h2>
+  <div id="catalogue"></div>
+  <h2>KPI Dictionary</h2>
+  <div class="ref-table"><table id="kpis"></table></div>
+  <h2>Dimensions</h2>
+  <div class="ref-table"><table id="dims"></table></div>
+</main>
+<script id="data" type="application/json">__CATALOGUE_JSON__</script>
+<script>
+(function () {
+  var D = JSON.parse(document.getElementById('data').textContent);
+  var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); };
+  var id = function (p, s) { return p + '-' + String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-'); };
+  document.getElementById('title').textContent = 'Question-KPI-Dimension Catalogue - ' + D.industry + ' - ' + D.process;
+  document.title = '[AP] Question-KPI-Dimension Catalogue - ' + D.industry + ' - ' + D.process;
+
+  // Used in: derived from the questions, not stored.
+  var used = {};
+  D.stages.forEach(function (s) { s.questions.forEach(function (q) { q.kpis.forEach(function (k) { (used[k] = used[k] || []).push(q); }); }); });
+
+  // Specialisation: generic | industry | process | industry-process (a KPI without the field counts as generic).
+  var spec = {}, why = {};
+  D.kpis.forEach(function (k) { spec[k.name] = k.specialisation || 'generic'; why[k.name] = k.whySpecialised || ''; });
+  var isSpec = function (k) { return spec[k] && spec[k] !== 'generic'; };
+  var LABEL = { 'industry': 'Industry', 'process': 'Process', 'industry-process': 'Industry + process', 'generic': 'Generic' };
+  var nSpec = D.kpis.filter(function (k) { return isSpec(k.name); }).length;
+  document.getElementById('spec-summary').textContent = nSpec + ' of ' + D.kpis.length + ' KPIs are specialised for ' + D.industry + ' · ' + D.process;
+
+  var cat = document.getElementById('catalogue');
+  cat.innerHTML = D.stages.map(function (s, si) {
+    return '<details class="stage" open><summary>' + esc(s.name) + ' (' + s.questions.length + ')</summary><table>' +
+      '<tr><th style="width:38%">Critical Business Questions</th><th>KPIs</th><th>Cut by (Dim->Attr.)</th></tr>' +
+      s.questions.map(function (q) {
+        return '<tr class="q' + (q.kpis.some(isSpec) ? ' spec-row' : '') + '" id="' + esc(q.id) + '" data-q="' + esc(q.id) + '" data-spec="' + (q.kpis.some(isSpec) ? '1' : '0') + '"><td>' + esc(q.text) + '</td>' +
+          '<td>' + q.kpis.map(function (k) { return '<span class="tag' + (isSpec(k) ? ' spec spec-' + spec[k] : '') + '" data-kpi="' + esc(k) + '"' + (why[k] ? ' title="' + esc(LABEL[spec[k]] + ': ' + why[k]) + '"' : '') + '>' + (isSpec(k) ? '★ ' : '') + esc(k) + '</span>'; }).join('') + '</td>' +
+          '<td>' + q.cutBy.map(function (c) { return '<span class="tag" data-dim="' + esc(c.dimension + '|' + c.attribute) + '">' + esc(c.dimension) + ' → ' + esc(c.attribute) + '</span>'; }).join('') + '</td></tr>';
+      }).join('') + '</table></details>';
+  }).join('');
+
+  document.getElementById('kpis').innerHTML =
+    '<tr><th>KPI</th><th>Specialisation</th><th>Definition</th><th>Formula</th><th>Unit</th><th>Better when</th><th>Used in</th></tr>' +
+    D.kpis.map(function (k) {
+      return '<tr id="' + id('kpi', k.name) + '"><td><b>' + esc(k.name) + '</b></td><td><span class="badge ' + esc(spec[k.name]) + '">' + esc(LABEL[spec[k.name]] || spec[k.name]) + '</span>' + (k.whySpecialised ? '<span class="why">' + esc(k.whySpecialised) + '</span>' : '') + '</td><td>' + esc(k.definition) + '</td><td>' + esc(k.formula) + '</td><td>' + esc(k.unit) + '</td><td>' + esc(k.betterWhen) +
+        '</td><td class="used">' + (used[k.name] || []).map(function (q) { return '<a class="ref" href="#' + esc(q.id) + '">' + esc(q.id) + '</a>'; }).join('') + '</td></tr>';
+    }).join('');
+
+  document.getElementById('dims').innerHTML =
+    '<tr><th>Dimension</th><th>Attribute</th><th>Definition</th></tr>' +
+    D.dimensions.map(function (d) {
+      return '<tr id="' + id('dim', d.dimension + '-' + d.attribute) + '"><td>' + esc(d.dimension) + '</td><td>' + esc(d.attribute) + '</td><td>' + esc(d.definition) + '</td></tr>';
+    }).join('');
+
+  document.getElementById('only-spec').addEventListener('change', function (e) {
+    cat.querySelectorAll('tr.q').forEach(function (r) { r.classList.toggle('hide', e.target.checked && r.dataset.spec !== '1'); });
+    document.querySelectorAll('#kpis tr').forEach(function (r, i) { if (i) r.classList.toggle('hide', e.target.checked && !r.querySelector('.badge:not(.generic)')); });
+  });
+
+  function jump(targetId) {
+    var el = document.getElementById(targetId); if (!el) return;
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el.classList.add('flash'); setTimeout(function () { el.classList.remove('flash'); }, 1800);
+  }
+  cat.addEventListener('click', function (e) {
+    var tag = e.target.closest('.tag.on');
+    if (tag) {
+      if (tag.dataset.kpi) jump(id('kpi', tag.dataset.kpi));
+      else { var p = tag.dataset.dim.split('|'); jump(id('dim', p[0] + '-' + p[1])); }
+      return;
+    }
+    var row = e.target.closest('tr.q'); if (!row) return;
+    var was = row.classList.contains('active');
+    cat.querySelectorAll('tr.q.active').forEach(function (r) { r.classList.remove('active'); });
+    cat.querySelectorAll('.tag.on').forEach(function (t) { t.classList.remove('on'); });
+    if (!was) { row.classList.add('active'); row.querySelectorAll('.tag').forEach(function (t) { t.classList.add('on'); }); }
+  });
+})();
+</script>
+</body>
+</html>

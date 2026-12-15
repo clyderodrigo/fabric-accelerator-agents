@@ -1,0 +1,88 @@
+{
+  "industry": "Manufacturing",
+  "process": "Production and Maintenance",
+  "stages": [
+    {
+      "name": "Plan",
+      "questions": [
+        {
+          "id": "Q1",
+          "text": "Are we producing what we planned each week?",
+          "kpis": [
+            "Schedule Adherence"
+          ],
+          "cutBy": [
+            {
+              "dimension": "Item",
+              "attribute": "Item Group"
+            },
+            {
+              "dimension": "Calendar",
+              "attribute": "Week"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Execute",
+      "questions": [
+        {
+          "id": "Q2",
+          "text": "Which products have the worst scrap and yield loss?",
+          "kpis": [
+            "Scrap Rate",
+            "Schedule Adherence"
+          ],
+          "cutBy": [
+            {
+              "dimension": "Item",
+              "attribute": "Item Group"
+            },
+            {
+              "dimension": "Facility",
+              "attribute": "Facility Name"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "kpis": [
+    {
+      "name": "Schedule Adherence",
+      "definition": "Share of manufacturing orders finished on or before their planned finish date.",
+      "formula": "Orders finished on time / Orders finished",
+      "unit": "%",
+      "betterWhen": "Higher",
+      "specialisation": "process",
+      "whySpecialised": "Measures finish-date adherence of manufacturing orders, only meaningful for a production process"
+    },
+    {
+      "name": "Scrap Rate",
+      "definition": "Quantity scrapped as a share of quantity reported.",
+      "formula": "Scrapped quantity / (Good quantity + Scrapped quantity)",
+      "unit": "%",
+      "betterWhen": "Lower",
+      "specialisation": "industry-process",
+      "whySpecialised": "Scrap and yield loss are the core quality lever in manufacturing production"
+    }
+  ],
+  "dimensions": [
+    {
+      "dimension": "Item",
+      "attribute": "Item Group",
+      "definition": "Product group the item belongs to."
+    },
+    {
+      "dimension": "Calendar",
+      "attribute": "Week",
+      "definition": "ISO week of the date."
+    },
+    {
+      "dimension": "Facility",
+      "attribute": "Facility Name",
+      "definition": "Plant where the order is produced."
+    }
+  ]
+}

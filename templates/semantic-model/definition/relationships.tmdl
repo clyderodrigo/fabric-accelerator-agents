@@ -1,0 +1,7 @@
+relationship '__FACT_TABLE__ to __DIM_TABLE__'
+	fromColumn: '__FACT_TABLE__'.'__KEY_NAME__'
+	toColumn: '__DIM_TABLE__'.'__KEY_NAME__'
+
+relationship '__FACT_TABLE__ to Calendar'
+	fromColumn: '__FACT_TABLE__'.'__DATE_KEY_NAME__'
+	toColumn: 'Calendar'.'Date Key'

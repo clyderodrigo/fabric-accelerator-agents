@@ -1,0 +1,75 @@
+{
+  "properties": {
+    "description": "Loads the raw M3 tables listed in ControlLibrary bronze_tables from the M3Replica SQL database into the Bronze lakehouse. VERIFY the Copy activity shape in the Fabric portal (copy the JSON of a working Copy activity if this is rejected). Needs a Fabric connection to the SQL database (__CONNECTION_ID__).",
+    "libraryVariables": {
+      "bronze_tables": {
+        "libraryName": "ControlLibrary",
+        "libraryId": "__CONTROL_LIBRARY_ID__",
+        "variableName": "bronze_tables",
+        "type": "String"
+      },
+      "schema_name": {
+        "libraryName": "ControlLibrary",
+        "libraryId": "__CONTROL_LIBRARY_ID__",
+        "variableName": "schema_name",
+        "type": "String"
+      }
+    },
+    "activities": [
+      {
+        "name": "ForEach table",
+        "type": "ForEach",
+        "typeProperties": {
+          "items": {
+            "value": "@json(pipeline().libraryVariables.bronze_tables)",
+            "type": "Expression"
+          },
+          "isSequential": false,
+          "batchCount": 4,
+          "activities": [
+            {
+              "name": "Copy table",
+              "type": "Copy",
+              "typeProperties": {
+                "source": {
+                  "type": "SqlServerSource",
+                  "sqlReaderQuery": {
+                    "value": "@concat('SELECT * FROM ', pipeline().libraryVariables.schema_name, '.', item().table)",
+                    "type": "Expression"
+                  },
+                  "datasetSettings": {
+                    "type": "SqlServerTable",
+                    "typeProperties": { "database": "__DATABASE_NAME__" },
+                    "externalReferences": { "connection": "__CONNECTION_ID__" }
+                  }
+                },
+                "sink": {
+                  "type": "LakehouseTableSink",
+                  "tableActionOption": "Overwrite",
+                  "datasetSettings": {
+                    "type": "LakehouseTable",
+                    "typeProperties": {
+                      "schema": { "value": "@pipeline().libraryVariables.schema_name", "type": "Expression" },
+                      "table": { "value": "@item().table", "type": "Expression" }
+                    },
+                    "linkedService": {
+                      "name": "Bronze",
+                      "properties": {
+                        "type": "Lakehouse",
+                        "typeProperties": {
+                          "workspaceId": "__WORKSPACE_ID__",
+                          "artifactId": "__BRONZE_LAKEHOUSE_ID__",
+                          "rootFolder": "Tables"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

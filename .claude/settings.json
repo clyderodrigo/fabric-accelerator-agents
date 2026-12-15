@@ -1,0 +1,18 @@
+{
+  "enabledMcpjsonServers": [
+    "fabric-core",
+    "fabric-sqlendpoint",
+    "FabricIQ",
+    "powerbi-authoring",
+    "microsoft-learn",
+    "fabric-docs"
+  ],
+  "permissions": {
+    "allow": [
+      "Bash(az account show:*)",
+      "Bash(fab ls:*)",
+      "Bash(fab exists:*)",
+      "Bash(node scripts/sync-agents.mjs)"
+    ]
+  }
+}

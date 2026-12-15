@@ -1,0 +1,16 @@
+/// __DESCRIPTION__
+table '__TABLE__'
+
+	column '__BUSINESS_NAME__'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: __SOURCE_COLUMN__
+
+	partition '__TABLE__' = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database(Server, Database),
+				    Data = Source{[Schema = "__SCHEMA__", Item = "__SOURCE_TABLE__"]}[Data]
+				in
+				    Data

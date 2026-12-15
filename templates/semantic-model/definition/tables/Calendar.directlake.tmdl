@@ -1,0 +1,44 @@
+/// Calendar, one row per day 2000-2050 (built by Gold-Facts-Dimensions as dim_calendar).
+table 'Calendar'
+	dataCategory: Time
+
+	column Date
+		dataType: dateTime
+		isKey
+		formatString: yyyy-mm-dd
+		summarizeBy: none
+		sourceColumn: Date
+
+	column 'Date Key'
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: DateKey
+
+	column Year
+		dataType: int64
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Year
+
+	column Quarter
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: Quarter
+
+	column Month
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: Month
+
+	column Week
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: Week
+
+	partition 'Calendar' = entity
+		mode: directLake
+		source
+			entityName: dim_calendar
+			schemaName: __SCHEMA__
+			expressionSource: 'DirectLake - Gold'

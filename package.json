@@ -1,0 +1,12 @@
+{
+  "name": "fabric-accelerator-agents",
+  "private": true,
+  "description": "Project-local tooling for the Fabric accelerator agents",
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "@microsoft/fabric-mcp": "1.9.0",
+    "@microsoft/powerbi-report-authoring-cli": "0.5.0"
+  }
+}

@@ -1,0 +1,20 @@
+/// __DESCRIPTION__
+table '__DIM_TABLE__'
+
+	column '__KEY_NAME__'
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: __source_key_column__
+
+	column '__BUSINESS_NAME__'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: __source_column__
+
+	partition '__DIM_TABLE__' = entity
+		mode: directLake
+		source
+			entityName: __delta_table__
+			schemaName: __SCHEMA__
+			expressionSource: 'DirectLake - Gold'
