@@ -5,4 +5,4 @@ examples/*/output/reports/
 examples/*/output/*/reports/
 examples/*/output/renders/
 examples/*/output/*/renders/
-examples/his_example/output/as_is/
+examples/builder_example/output/as_is/

@@ -1,7 +1,7 @@
 # developer/ : report system and agent-instruction generators for the Fabric accelerator
 
 Self-contained add-on. **Nothing outside this folder is modified**; the builder's files are only read (`templates/report/*` is copied from, the rest is
-never touched). No Fabric call is made by any script here. Python 3.10+ and Pillow; optional: `powerbi-report-author` (offline validator).
+never touched). No script writes to Fabric; `checks/export_render.py` and `agents/query_data_window.py` make read-only calls (page export, DAX query). Python 3.10+ and Pillow; optional: `powerbi-report-author` (offline validator).
 
 Input to everything = the profiler's `REQUIREMENT-PROFILING/catalogue.json` (+ the list of model measure names). Output = files the pipeline's steps can deploy.
 
@@ -12,7 +12,7 @@ Input to everything = the profiler's `REQUIREMENT-PROFILING/catalogue.json` (+ t
 | `agents/` | Instruction generator (template, ANSWER_STYLE, glossary from `kpis[]`, period/caveat rules, test questions, hard gate < 10,000 chars) and the datasource selection script (`is_selected`). | catalogue.json (+ model measures, datasource.json) | `instructions.md`, `agent_questions.json`, `test_questions.md`, `agent_build.json`; `datasource.selected.json` |
 | `checks/` | Standalone checks: theme required, truncation, typography roles ("one size per role per page"), bindings read from the PBIR (`list_bindings.py`: category axis, data labels, table columns, navigator, 1280x720, share-KPI rule), 10k gate, stronger agent check. `selftest.py` proves each check fails when it should. `scripts/check_build.py` is not edited. | report folder / instructions.md | printed list, exit code 1 on ERROR |
 | `integration/` | Proposed patches (NOT applied) for the builder's agent files + `.opencode` mirrors, optional CONFIG keys. | | `*.diff`, `config_keys.md` |
-| `examples/` | Worked runs: `his_example` (the builder's example catalogue (`catalogue.example.json`), byte-identical) and `chemical_sales` (the Sales & Customer KPIs of a reference suite, in the profiler catalogue format). | | `output/` per example |
+| `examples/` | Worked runs: `builder_example` (the builder's example catalogue, `catalogue.example.json`, byte-identical) and `chemical_sales` (the Sales & Customer KPIs of a reference suite, in the profiler catalogue format). | | `output/` per example |
 | `common/` | catalogue loading and KPI resolution, number formats / width estimates, PBIR writer. | | |
 
 All example data is synthetic (generated): customer, product and region names, numbers and dates are not real. Generated PBIR builds and renders are not committed (`.gitignore`); `python developer/examples/run_examples.py` regenerates them.
@@ -28,7 +28,7 @@ All example data is synthetic (generated): customer, product and region names, n
 | H7 | CONFIG.json and catalogue.json | optional `reportStyle` / `agentStyle` objects and optional catalogue fields: `integration/config_keys.md` |
 
 Exact patch text for report-builder, data-agent-builder (and optionally semantic-modeller) is in `integration/*.diff`
-(`git apply --check` passes on all six; nothing applied). Regenerate them with `python developer/integration/make_diffs.py`.
+(eight patches: six agent-prompt patches incl. `.opencode` mirrors, plus `check_build.reportextensions.diff` and `requirements.pillow.diff`; `git apply --check` passes on all eight; nothing applied). Regenerate the six agent-prompt patches with `python developer/integration/make_diffs.py` (the other two are maintained by hand).
 
 ## Catalogue: optional fields (backward compatible)
 `kpis[]` may add `targetMeasure`, `pyMeasure`, `statusMeasure`, `trendMeasure`, `targetIsAssumed` (renders the diamond mark),
@@ -54,12 +54,12 @@ else Off track; BLANK when value or target is blank or zero. A target is emitted
 
 ## Before / after (examples/chemical_sales/output)
 - **Agent instructions** (the pipeline's step-1 recipe emulated in `agent/instructions.before_builder_recipe.md`, 1,329 chars; no glossary, no period rules, no ANSWER STYLE, no limit)
-  -> `agent/instructions.md` 5,561 chars: ANSWER STYLE block with the diamond rule, field mapping, measure rules that name which KPIs have a target,
-  business questions, period rules, numbers, glossary of all 14 KPIs, workflow, playbook, industry context. Examples per question go to
+  -> `agent/instructions.md` (about 9,600 chars at the last run, 9,602; the gate is 10,000): ANSWER STYLE block with the diamond rule, field mapping, measure rules that name which KPIs have a target,
+  business questions, period rules, numbers, glossary of the example's 14 KPIs (every KPI, or headline KPIs with definitions when headline KPIs are marked), workflow, playbook, industry context. Examples per question go to
   `agent_questions.json` (10 per question at standard depth, 20 at extended) because they cannot fit under 10,000 chars next to the rest.
 - **Report**: the original scorecard page is one bare card per KPI. The generated scorecard (`renders/scorecard/*.png`, layout mock; regenerated by `examples/run_examples.py`, not committed) has glass tiles with value,
   target, status pill, vs PY, sparkline, industry highlight, diamond for assumed targets, Notes tooltip, logo slot.
-- `his_example/output/as_is`: the unchanged example catalogue (`catalogue.example.json`) with only its two measures: tiles show value + "no PY" / "no target", all checks pass.
+- `builder_example/output/as_is`: the unchanged example catalogue (`catalogue.example.json`) with only its two measures: tiles show value + "no PY" / "no target", all checks pass.
   `with_addons`: same catalogue after model_addons.
 
 ## Checks
@@ -69,25 +69,26 @@ instructions over 10,000 chars, `Q1` missing while `Q10` exists (the builder's s
 API-form connection string and the unreachable schema URL, so JSON-schema validation itself was skipped offline).
 
 ## Known limits (be aware before deploying)
-- The scripts here make no Fabric call; the live tests (reports and the agent, on new `_test` items, ids not kept) were run through the pipeline's own deploy steps. `render_mock.py` is a Pillow drawing of the generated geometry, not a Power BI render.
+- No script writes to Fabric; `checks/export_render.py` and `agents/query_data_window.py` make read-only calls (page export, DAX query). The live tests (reports and the agent, on new `_test` items, ids not kept) were run separately by hand, not through the pipeline's deploy steps. `render_mock.py` is a Pillow drawing of the generated geometry, not a Power BI render.
   Report-level behaviour that only the service shows (tooltip page binding, the pill fills driven by measures, slicer clipping) must still be checked in a service render.
 - The validator warns that a dropdown slicer under 76 px tall may clip its header; the generated header slicers are 76 px, set on the 72 px header band.
 - The datasource.json shape used by H5 (`elements[].children[].is_selected`) is the shape of an earlier data-agent definition read from a real agent; the sample
   in `examples/*/output/agent/datasource.sample_in.json` is synthetic. The builder pipeline does not read a draft datasource today, so H5 needs one getDefinition first.
 - Hybrid overview shows at most 6 KPIs per stage panel (1280x720); the rest stay on the detail pages (generator warns).
 - Detail pages use up to 4 charts + 1 table per question from `cutBy`; a question with few KPIs/cut-bys gives fewer than the 8-visual depth target (warning, not error).
-- Icons use the 23 outline icons of the style kit by keyword (`reports/icons/icon_map.json`); `reports/assets/logo/` holds neutral placeholder logos (`logo_placeholder*.png`); put a custom file there and set `reportStyle.logoFile`.
+- Icons: 23 outline icons by keyword (92 files in `reports/icons/`: each icon in 2 colours, plain and pill) (`reports/icons/icon_map.json`); `reports/assets/logo/` holds neutral placeholder logos (`logo_placeholder*.png`); put a custom file there and set `reportStyle.logoFile`.
 - The Chemical example uses example measure names; replace them with the real model's.
 
-## Template-first reports (round 3)
+## Template-first reports
 - `reports/templates/` holds visuals extracted from deployed reference reports (`extract_templates.py --scorecard <folder> --hybrid <folder> [--scrub-words a,b]`; `INDEX.md` lists each template and its source role). `common/tpl.py` copies and fills them; `common/pbir.py` has one factory per template.
 - Numbers: no `,,` format strings. `reports/extensions.py` writes report-level measures (`definition/reportExtensions.json`: value text, vs PY line and colour, status, pill/edge colour, target) with FORMAT; charts use display units, tables full values (money in millions with one decimal).
 - vs PY uses the model's PY measure; `"autoPY": true` on a KPI opts in to SAMEPERIODLASTYEAR (wrong for to-date and snapshot measures; verify first). `kpiType` may be `share` (no line chart) or `contribution` (no total card, breakdown only).
 - `checks/export_render.py` exports a deployed page through the Power BI API (PDF fallback) for comparison with a deployed reference report.
 - Text fit is checked at the rendered size: width after the card's inner inset (`CARD_INSET`, 14 px), height per box kind (textbox needs a full line or the service shows a scrollbar tab). Cards take the x of their TEXT, so title, value and vs PY share one left edge. Scorecard rows start with the stage heading; vs PY / target lines are drawn only when the KPI has them.
 
-## Known issues (next round)
-- Scorecard: the sparkline is skipped on tiles that have both a badge and a vs-PY line (Volume TD, Avg Price TD): the badge band leaves under 45 px.
+## Known issues (from the Chemical Sales live test)
+Status checked on 18 Dec 2026 against the current generator output; items about the Power BI render could not be re-checked without a service render and are kept as reported.
+- Scorecard: the sparkline is skipped where the tile has no room under the badge / vs PY / target lines. In the current Chemical example Avg Price TD now has one; Revenue TD and Volume TD still have none; Top 10 Share % has none by design (share KPIs get no trend line on the tile).
 - Line chart (OTIF by Month on Deliver): horizontal scrollbar and vertical month labels.
 - Bar charts: axis label truncated ("100…"); tiny bars are unreadable (CRD on Price Effect by Order Type).
 - Empty space: the Top 10 Share tile (no sparkline for share KPIs), the Customers row on the scorecard, the Customers and Deliver panels on the overview.

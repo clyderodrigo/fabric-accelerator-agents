@@ -1,7 +1,7 @@
 """Run the whole developer\\ chain on the two examples and write the output files only (no deploy, no Fabric call).
 
   python developer/examples/run_examples.py [--out-root <folder>]      # default: developer/examples (writes <example>/output/...)
-Examples: his_example (his templates/catalogue.example.json, byte-identical copy) and chemical_sales (the Sales KPIs of a reference suite, in his format).
+Examples: builder_example (the builder's templates/catalogue.example.json, byte-identical copy) and chemical_sales (the Sales KPIs of a reference suite, in the profiler catalogue format).
 Refuses to overwrite: pass a new --out-root (or a new timestamped folder) to run again.
 """
 import argparse
@@ -74,7 +74,7 @@ def run(name, out, model_measures, samples=None, with_addons=True):
     (ag / "test_questions.md").write_text("# Test questions\n\n| Check | Question |\n|---|---|\n" + "\n".join(f"| {t['check']} | {t['question']} |" for t in r["tests"]) + "\n", encoding="utf-8")
     (ag / "instructions.before_builder_recipe.md").write_text(builder_recipe_baseline(cat), encoding="utf-8")
     (ag / "agent_build.json").write_text(json.dumps(r["report"], indent=1, ensure_ascii=False), encoding="utf-8")
-    log.append(f"agent: instructions.md {r['report']['characters']} chars (his recipe baseline {len(builder_recipe_baseline(cat))} chars), trims {[t[0] for t in r['report']['trims']] or 'none'}")
+    log.append(f"agent: instructions.md {r['report']['characters']} chars (builder recipe baseline {len(builder_recipe_baseline(cat))} chars), trims {[t[0] for t in r['report']['trims']] or 'none'}")
     # H5 datasource selection on a synthetic datasource definition
     ds = ag / "datasource.sample_in.json"
     select_datasource.main(["--catalogue", str(ex / "catalogue.json"), "--make-sample", str(ds), "--model-measures", str(ex / "model_measures.json")])
@@ -117,8 +117,8 @@ def main(argv=None):
     a = ap.parse_args(argv)
     root = Path(a.out_root) if a.out_root else HERE
     run("chemical_sales", root / "chemical_sales" / "output", None)
-    run("his_example", root / "his_example" / "output" / "with_addons", None, with_addons=True)
-    run("his_example", root / "his_example" / "output" / "as_is", None, with_addons=False)
+    run("builder_example", root / "builder_example" / "output" / "with_addons", None, with_addons=True)
+    run("builder_example", root / "builder_example" / "output" / "as_is", None, with_addons=False)
 
 
 if __name__ == "__main__":
