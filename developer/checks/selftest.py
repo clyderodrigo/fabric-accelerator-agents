@@ -407,6 +407,9 @@ def main():
     for k in nh["kpis"]:
         k.pop("headline")
     eq("no headline marked: no non-headline step (every KPI is a headline KPI)", all("non-headline" not in x[0] for x in GI.generate(nh, None, None, dict(cfg_e, maxChars=10000))["report"]["trims"]), True)
+    ca = json.loads(json.dumps(cat)); ka = next(k for k in ca["kpis"] if f"{k['name']} Target" not in mm and not k.get("targetValue") and not k.get("targetExpression") and not k.get("targetMeasure"))
+    ka.update(targetValue=0.5, targetIsAssumed=True, targetRationale="the plan asks for half")
+    eq("targetRationale: the one-line reason lands in ASSUMPTIONS", any(ka["name"] in a and "because the plan asks for half" in a for a in _gm.generate(ca, mm)["assumptions"]), True)
     failed = [n for n, ok in results if not ok]
     print(f"\n{len(results) - len(failed)}/{len(results)} self-tests passed")
     return 1 if failed else 0

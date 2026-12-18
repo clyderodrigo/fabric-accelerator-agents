@@ -2,7 +2,7 @@
 
 Optional kpis[] fields (all backward compatible; a catalogue without them still works):
   targetMeasure, pyMeasure, statusMeasure, trendMeasure   names of existing model measures
-  targetIsAssumed   true -> renders the diamond mark next to the target
+  targetIsAssumed   true -> renders the diamond mark next to the target; targetRationale = one line why, written into ASSUMPTIONS.md
   targetValue / targetExpression / pyExpression   used only by model_addons to emit missing measures
   displayScale ("", "K", "M", "B"), sampleValue   number formatting / fit check hints
   headline (true/false)   true = on the scorecard and the overview; false = detail pages only. If NO kpi is marked, every KPI is a headline KPI.

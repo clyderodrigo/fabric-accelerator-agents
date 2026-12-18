@@ -133,7 +133,7 @@ def generate(cat, model_measures=None, cfg=None):
                 emit(tname, expr, folder, fmt_for(k), f"Target for {n}" + (" (assumed, marked with a diamond)" if k.get("targetIsAssumed") else ""))
                 target_ok = True
                 if k.get("targetIsAssumed"):
-                    assumptions.append(f"{n}: target is ASSUMED ({expr}). Set targetIsAssumed=true is already honoured by the report (diamond).")
+                    assumptions.append(f"{n}: target is ASSUMED ({expr})" + (f", because {k['targetRationale']}" if k.get("targetRationale") else "") + ". The report marks it with a diamond.")
             else:
                 skipped.append({"kpi": n, "reason": "no target in the model and no targetValue/targetExpression: no Target, no Status"})
         py_ok = pname in present
