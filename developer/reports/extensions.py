@@ -51,6 +51,8 @@ def text_expr(info, x):
     if c == "money":
         return (f'IF(ABS({x}) >= 1E10, FORMAT({x} / 1E9, {cur(sym)}) & "bn", IF(ABS({x}) >= 1E6, FORMAT({x} / 1E6, {cur(sym)}) & "M", '
                 f'FORMAT({x}, {cur0(sym)})))')
+    if c == "index":
+        return f'FORMAT({x}, "0.000")'
     suffix = F.unit_suffix(info) if c in ("qty", "days", "hours") else ""
     if c in ("days", "hours"):
         return f'FORMAT({x}, "#,0.0")' + (f' & "{suffix}"' if suffix else "")
@@ -74,6 +76,8 @@ def label_formats(info):
         return 1000, 1, "#,0.0"
     if c in ("days", "hours"):
         return 1, 1, "#,0.0"
+    if c == "index":
+        return 1, 3, "0.000"
     return 1, 0, "#,0"
 
 
@@ -90,6 +94,8 @@ def table_formats(info):
         return (f'"{sym}"#,0.0' if sym else "#,0.0"), 1000000, 1, f" ({sym}M)"
     if c in ("days", "hours"):
         return "#,0.0", 1, 1, ""
+    if c == "index":
+        return "0.000", 1, 3, ""
     return "#,0", 1, 0, ""
 
 

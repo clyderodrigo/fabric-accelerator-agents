@@ -535,6 +535,10 @@ def main():
     from common import pbir as _pb
     import inspect as _ins
     eq("tables: row count leaves 16 px spare (no vertical scrollbar)", "(h - 116) // 28" in _ins.getsource(_pb.Page.table), True)
+    from common import fmt as _F2
+    from reports import extensions as _ex2
+    ix = {"uclass": C.unit_class("index"), "unit": "index"}
+    eq("unit 'index': three decimals, no suffix (0.059 must not show as '0 index')", (ix["uclass"], _F2.format_string(ix), _F2.unit_suffix(ix), _ex2.label_formats(ix), _ex2.table_formats(ix)), ("index", "0.000", "", (1, 3, "0.000"), ("0.000", 1, 3, "")))
     failed = [n for n, ok in results if not ok]
     print(f"\n{len(results) - len(failed)}/{len(results)} self-tests passed")
     return 1 if failed else 0

@@ -32,11 +32,13 @@ def format_string(info):
         return f'"{sym}"#,0' if sym else "#,0"
     if c == "count":
         return "#,0"
+    if c == "index":
+        return "0.000"
     return (f'"{sym}"#,0.0' if sym else "#,0.0")
 
 
 def unit_suffix(info):
-    if info["uclass"] in ("money", "pct", "count"):
+    if info["uclass"] in ("money", "pct", "count", "index"):
         return ""
     u = (info["unit"] or "").strip()
     return {"days": " d", "hours": " h"}.get(info["uclass"], f" {u}" if u else "")
@@ -56,6 +58,8 @@ def worst_case_text(info):
         return f"-{sym}9,999.9M"
     if c == "count":
         return "99,999"
+    if c == "index":
+        return "0.000"
     return f"999.9M{unit_suffix(info)}" if c == "qty" else f"-999.9{unit_suffix(info)}"
 
 

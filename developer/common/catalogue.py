@@ -102,6 +102,8 @@ def unit_class(unit):
         return "pct"
     if u in ("eur", "usd", "gbp", "€", "$", "£", "chf", "model currency", "currency") or u.startswith(("eur", "usd", "gbp", "€", "$")):
         return "money"
+    if u in ("index", "score", "hhi"):
+        return "index"          # small unitless numbers (0.059): three decimals, no unit suffix
     if u in ("d", "day", "days"):
         return "days"
     if u in ("h", "hour", "hours", "hrs"):
