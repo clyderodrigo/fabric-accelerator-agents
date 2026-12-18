@@ -179,13 +179,13 @@ def fit_titles(ctx, ks, width, start, minimum, label, ind=0, stat=0, wrap=False,
     (catalogue.short_title) and the page says so in the warnings."""
     size, shown, lines = start, {}, 1
     for k in ks:
-        w = width - (ind if k["industry"] else 0) - (stat if k["status"] else 0)
+        w = width - (ind if k["industry"] else 0) - (stat if (k["status"] or k["target"]) else 0)       # a target without a status measure still gets a generated status pill
         raw = k["raw"]
         txt = raw.get("shortName") or k["name"]
         f = F.fit_size(txt, w, start, minimum, True)
-        if f is None and wrap and not raw.get("shortName"):
-            # line 1 shares its row with the status pill (width w), line 2 has the full width; word wrap loses some: never more than WRAP_FACTOR x the box
-            f2 = F.fit_size(txt, min(WRAP_FACTOR * width, w + width), start, minimum, True)
+        if f is None and wrap:
+            # the title box keeps the pill's width free on EVERY line (right padding), so two lines hold WRAP_FACTOR x w; a shortName may wrap too
+            f2 = F.fit_size(txt, WRAP_FACTOR * w, start, minimum, True)
             if f2 is not None:
                 lines, f = 2, f2
         if f is None:
@@ -216,6 +216,7 @@ def tile_fill(k):
 # ---------------------------------------------------------------------------------------------------------------
 ONE_PAGE_MAX = 15      # up to 15 headline KPIs go on ONE scorecard page: 5 columns x 3 rows
 HEAD, TH_MIN, SPARK_MIN = 30, 150, 45   # stage heading band, smallest tile height (leaves a 45 px sparkline), smallest sparkline
+SC_TEXT_INSET = 16                       # scorecard tile title box: 10 px left padding + 6 px right padding (a tile with a status pill adds the pill width: pill_w + 8)
 WRAP_DY = 18                             # extra tile height when a title wraps to two lines (the content under the title moves down by this)
 
 
@@ -243,7 +244,7 @@ def scorecard_wrap_dy(ctx, cols):
     tw = int((1232 - (cols - 1) * GAPX) / cols)
     ks = [ctx.info[n] for ns in scorecard_names(ctx).values() for n in ns]
     ps = role("status pill")[1]
-    return WRAP_DY if fit_titles(ctx, ks, tw - 20, 11, 10.5, "probe", stat=pill_w(ps) + 8, wrap=True, quiet=True).lines == 2 else 0
+    return WRAP_DY if fit_titles(ctx, ks, tw - SC_TEXT_INSET, 11, 10.5, "probe", stat=pill_w(ps) + 8, wrap=True, quiet=True).lines == 2 else 0
 
 
 def stage_pages(ctx, cols, nav=False):
@@ -287,7 +288,8 @@ def sc_tile(ctx, R, page, k, x, y, tw, th, sizes):
     fill, tr = tile_fill(k)
     bw = badge_w(ctx) if k["industry"] else 0
     ps = role("status pill")[1]
-    page.tile(f"t:{n}", x, y, tw, th, sizes["shown"][n], sizes["title"], fill=fill, fill_transp=tr, pad=(8, 4, 10, 6), kpi=n, lines=sizes["lines"])
+    page.tile(f"t:{n}", x, y, tw, th, sizes["shown"][n], sizes["title"], fill=fill, fill_transp=tr,
+              pad=(8, 4, 10, (pill_w(ps) + 14) if "status" in ext else 6), kpi=n, lines=sizes["lines"])      # the pill's width stays free on every title line
     page.edge(f"e:{n}", x + 12, y, tw - 24, ext["edge"])
     if "status" in ext:                                   # pill on the title line, top right (as in the live scorecard)
         page.pill(f"p:{n}", x + tw - 8 - pill_w(ps), y + 7, pill_w(ps), 22, ext["status"], ext["pill_color"], ps)
@@ -321,12 +323,12 @@ def scorecard_pages(ctx, R, notes_obj=None, title=None, key="scorecard", nav=Fal
         page = R.page(f"{key}{pi}", name, w=W_, h=H_)
         page.nav_label, page.nav_kind = ("Scorecard" if (len(plan) == 1 or group_nav) else f"Scorecard {pi}"), "scorecard"
         header(ctx, R, page, name)
-        inner = tw - 20
+        inner = tw - SC_TEXT_INSET
         ks = [ctx.info[n] for _, names in rows for n in names]
         ps = role("status pill")[1]
         tt = fit_titles(ctx, ks, inner, 11, 10.5, f"{name} tile title", stat=pill_w(ps) + 8, wrap=True)
         sizes = {"title": tt.size, "shown": tt.shown, "lines": tt.lines,
-                 "value": common_size(ctx, [F.worst_case_text(k) for k in ks], inner, 22, 16, True, f"{name} card value")}
+                 "value": common_size(ctx, [F.worst_case_text(k) for k in ks], tw - 20, 22, 16, True, f"{name} card value")}
         limit = 696 - (NAV_RESERVE if nav else 0)
         heads = sum(1 for st, _ in rows if st)
         thp = int((limit - TOP - heads * HEAD - (len(rows) - 1) * GAPY) / max(1, len(rows)))     # tiles share the whole height evenly

@@ -342,19 +342,39 @@ def main():
     for st in lg["stages"]:
         for q in st["questions"]:
             q["kpis"] = [long_name if x == old else x for x in q["kpis"]]
-    lp = build_report.build_reports(lg, "scorecard", tmp / "lg", MMP)[0][1]
+    cfg5 = tmp / "cols5.json"; cfg5.write_text(json.dumps({"reportStyle": {"tileColumns": 5}}), encoding="utf-8")      # 5 columns: wider tiles, as on a 15-KPI page
+    lp = build_report.build_reports(lg, "scorecard", tmp / "lg", MMP, config=cfg5)[0][1]
     lr = [r for r in roles_of(lp) if r["role"] == "scorecard tile title"]
     eq("long title: wraps to two lines on the scorecard and keeps the full name", [r["lines"] for r in lr if r["text"] == long_name] == [2] and any(r["text"] == long_name for r in lr), True)
     eq("long title: no truncation error on the scorecard", [e for e in errors(check_report.check(lp, None, lg)) if "truncation" in e], [])
     ls = json.loads(json.dumps(lg)); ls["kpis"][0]["shortName"] = "Avg Pmt Var"
-    sp = build_report.build_reports(ls, "scorecard", tmp / "ls", MMP)[0][1]
+    sp = build_report.build_reports(ls, "scorecard", tmp / "ls", MMP, config=cfg5)[0][1]
     sr = [r for r in roles_of(sp) if r["role"] == "scorecard tile title"]
-    eq("shortName: the tile shows it, the role keeps the catalogue name, one line", [(r["text"], r["kpi"], r["lines"]) for r in sr if r["kpi"] == long_name], [("Avg Pmt Var", long_name, 1)])
+    eq("shortName: the tile shows it and the role keeps the catalogue name", [(r["text"], r["kpi"]) for r in sr if r["kpi"] == long_name], [("Avg Pmt Var", long_name)])
+    eq("scorecard: the whole page uses one title mode", len({r["lines"] for r in sr}), 1)
     eq("shortName: coverage and truncation pass", [e for e in errors(check_report.check(sp, None, ls)) if "coverage" in e or "truncation" in e], [])
     eq("short_title: shortName wins, a fitting name stays, long words abbreviate, never cut below 3 words, nothing fits = full name",
        (C.short_title({"name": "A long name", "shortName": "Short"}, lambda t: False)[0], C.short_title({"name": "Revenue TD"}, lambda t: True),
         C.short_title({"name": "Average Supplier Payment Days"}, lambda t: len(t) <= 22), C.short_title({"name": "Revenue TD"}, lambda t: len(t) < 5)),
        ("Short", ("Revenue TD", "name"), ("Avg Suppl. Pmt Days", "abbreviated"), ("Revenue TD", "name")))
+    # the status pill's width is kept free on EVERY title line (right padding), and the fit check measures against that box ("Supplier Concentration", 22 characters, with a pill)
+    sc_ = json.loads(json.dumps(cat)); next(k for k in sc_["kpis"] if k["name"] == "Revenue TD")["shortName"] = "Supplier Concentration"      # Revenue TD is the example KPI that has a status pill
+    pc = build_report.build_reports(sc_, "scorecard", tmp / "pill", MMP, config=cfg5)[0][1]
+    rr = roles_of(pc); otif = next(r for r in rr if r["role"] == "scorecard tile title" and r["text"] == "Supplier Concentration")
+    pill_ = next(r for r in rr if r["role"] == "status pill")
+    tile_w = round((1232 - 4 * 12) / 5)
+    eq("pill: the title box is the tile minus the left padding and the pill area (not the whole tile)", otif["w"] <= tile_w - 10 - 95 and otif["lines"] == 2, True)
+    eq("pill: 'Supplier Concentration' wraps to two lines beside the pill and passes the fit check", [e for e in errors(check_report.check(pc, None, sc_)) if "truncation" in e], [])
+    rm = json.loads((Path(str(pc) + ".meta") / "roles.json").read_text(encoding="utf-8"))
+    for r in rm["roles"]:
+        if r["role"] == "scorecard tile title":
+            r["lines"] = 1                                   # pretend it does not wrap: 185 px in the narrow box must now fail
+    bad8 = tmp / "pillfit"; shutil.copytree(pc, bad8); (tmp / "pillfit.meta").mkdir(); (tmp / "pillfit.meta" / "roles.json").write_text(json.dumps(rm), encoding="utf-8")
+    expect("pill: the same title as one line is rejected (box width minus the pill area)", errors(check_report.check(bad8, None, sc_)), "Supplier Concentration")
+    rm2 = json.loads((Path(str(pc) + ".meta") / "roles.json").read_text(encoding="utf-8"))
+    next(r for r in rm2["roles"] if r["role"] == "scorecard tile title")["lines"] = 1 if otif["lines"] == 2 else 2
+    bad9 = tmp / "pillmode"; shutil.copytree(pc, bad9); (tmp / "pillmode.meta").mkdir(); (tmp / "pillmode.meta" / "roles.json").write_text(json.dumps(rm2), encoding="utf-8")
+    expect("pill: one-line and two-line titles mixed on one page are rejected", errors(check_report.check(bad9, None, sc_)), "mixes one-line and two-line")
     # navigator: stages only (+ Overview / Scorecard), one font size in the whole report, never one button per page
     for kind_, label0 in (("hybrid", "Overview"), ("combined", "Scorecard")):
         pth = build_report.build_reports(cat, kind_, tmp / ("nav_" + kind_), MMP)[0][1]

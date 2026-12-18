@@ -93,6 +93,15 @@ def check(report, model_measures=None, catalogue=None, run_validator=False):
             ok(f"no truncation or clipping risk in {len(roles)} text items (width and height at the rendered size)")
     else:
         warn("no .meta/roles.json next to the report: truncation and typography were not checked")
+    # scorecard tile titles: the whole page uses ONE mode (all one-line or all two-line), so the tiles line up
+    if meta.exists():
+        modes = {}
+        for r in roles:
+            if r["role"] == "scorecard tile title":
+                modes.setdefault(r["page"], set()).add(r.get("lines", 1))
+        for pg_, m_ in modes.items():
+            if len(m_) > 1:
+                err(f"scorecard page '{pg_}' mixes one-line and two-line tile titles ({sorted(m_)}): use one mode per page")
     # navigator label fit: a nav button spends 48 px on its icon and padding, the label needs text + 48 (stages[].shortName shortens a label)
     if meta.exists():
         clipped = [r for r in roles if r["role"] == "navigator pill" and r.get("template") == "nav_button" and r.get("text")
