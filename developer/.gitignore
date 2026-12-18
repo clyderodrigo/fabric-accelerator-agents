@@ -6,3 +6,6 @@ examples/*/output/*/reports/
 examples/*/output/renders/
 examples/*/output/*/renders/
 examples/builder_example/output/as_is/
+
+examples/*/output/**/run_log.txt
+examples/*/output/run_log.txt
