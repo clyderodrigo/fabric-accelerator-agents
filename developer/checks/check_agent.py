@@ -1,4 +1,4 @@
-"""Stronger agent-instruction check (his check_agent only tests that 'Qn' appears as a substring, so Q1 passes when only Q10 exists).
+"""Stronger agent-instruction check (the builder's check_agent only tests that 'Qn' appears as a substring, so Q1 passes when only Q10 exists).
 
   python developer/checks/check_agent.py <instructions.md> --catalogue C [--model-measures M] [--max-chars 10000]
 ERROR: length >= max-chars (hard gate); a missing section; the ANSWER STYLE block missing or altered; any catalogue question id missing

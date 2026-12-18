@@ -1,7 +1,7 @@
 """Run the whole developer\\ chain on the two examples and write the output files only (no deploy, no Fabric call).
 
   python developer/examples/run_examples.py [--out-root <folder>]      # default: developer/examples (writes <example>/output/...)
-Examples: his_example (his templates/catalogue.example.json, byte-identical copy) and chemical_sales (the Sales KPIs of a hand-tuned reference suite, in his format).
+Examples: his_example (his templates/catalogue.example.json, byte-identical copy) and chemical_sales (the Sales KPIs of a reference suite, in his format).
 Refuses to overwrite: pass a new --out-root (or a new timestamped folder) to run again.
 """
 import argparse
@@ -83,7 +83,7 @@ def run(name, out, model_measures, samples=None, with_addons=True):
         select_datasource.main(["--catalogue", str(ex / "catalogue.json"), "--datasource", str(ds), "--out", str(ag / "datasource.selected.json"),
                                 "--model-measures", str(ex / "model_measures.json"), "--report", str(ag / "datasource.selection.md")])
     log.append("datasource selection: " + buf.getvalue().split("\n")[0])
-    # checks: against the model AS IT WILL BE after his modeller appended the addons (the real flow re-reads the deployed model)
+    # checks: against the model AS IT WILL BE after the pipeline's modeller appended the addons (the real flow re-reads the deployed model)
     merged = out / "model_measures.after_addons.json"
     merged.write_text(json.dumps(sorted(set(mm) | (set(json.loads(manifest.read_text())["emitted"]) if manifest else set())), indent=1, ensure_ascii=False), encoding="utf-8")
     buf = io.StringIO()

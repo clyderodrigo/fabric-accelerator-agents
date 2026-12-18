@@ -2,7 +2,7 @@
 
   python developer/reports/build_report.py --catalogue <catalogue.json> --kind scorecard|performance|hybrid|combined|all
          --out-dir <folder> [--model-measures <list.json | tmdl file | tmdl folder>] [--addons-manifest <manifest.json>]
-         [--config <reportStyle.json | CONFIG.json>] [--model-id <guid>] [--his-repo <path>]
+         [--config <reportStyle.json | CONFIG.json>] [--model-id <guid>] [--builder-repo <path>]
 
 Importable:  from reports.build_report import build_reports ; build_reports(catalogue_path, kind, out_dir, ...)
 Writes only under --out-dir (a new folder per report; an existing folder is never overwritten).
@@ -52,9 +52,9 @@ def main(argv=None):
     ap.add_argument("--addons-manifest")
     ap.add_argument("--config")
     ap.add_argument("--model-id")
-    ap.add_argument("--his-repo")
+    ap.add_argument("--builder-repo", "--his-repo", dest="builder_repo", help="path of the builder repo (templates/report is read from it); --his-repo is the old name")
     a = ap.parse_args(argv)
-    build_reports(a.catalogue, a.kind, a.out_dir, a.model_measures, a.addons_manifest, a.config, a.model_id, a.his_repo)
+    build_reports(a.catalogue, a.kind, a.out_dir, a.model_measures, a.addons_manifest, a.config, a.model_id, a.builder_repo)
 
 
 if __name__ == "__main__":

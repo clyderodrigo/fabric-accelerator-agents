@@ -1,5 +1,5 @@
-"""Scorecard, performance and hybrid report builders. Input: his catalogue.json + model measure names.
-Output: PBIR folders his create-item step can deploy (+ <folder>.meta/ with roles and warnings, not uploaded)."""
+"""Scorecard, performance and hybrid report builders. Input: the profiler's catalogue.json + model measure names.
+Output: PBIR folders the pipeline's create-item step can deploy (+ <folder>.meta/ with roles and warnings, not uploaded)."""
 import json
 import math
 import sys
@@ -479,7 +479,7 @@ def detail_pages(ctx, R, W=1280, H=720, fs=1.0, nav_reserve=NAV_RESERVE, decorat
                     tcols.append(("m", k["value"], k["name"] + suf, f_, du, pr))
                 page.table("tbl", m, bottom - tbl_h, W - 2 * m, tbl_h, f"{attr} detail", tcols)
             if len(page.visuals) < 8:
-                ctx.warn(f"page '{disp}' has {len(page.visuals)} visuals (his analyticsDepth asks for 8+ on average): the catalogue question has too few KPIs/cut-bys")
+                ctx.warn(f"page '{disp}' has {len(page.visuals)} visuals (the configured analyticsDepth asks for 8+ on average): the catalogue question has too few KPIs/cut-bys")
             footnote(ctx, R, page, H - nav_reserve - 22 * s, W, s=s, fs=fs, notes_page_obj=notes_obj)
             if decorate:
                 decorate(page, stage["name"])

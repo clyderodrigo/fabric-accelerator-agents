@@ -1,5 +1,5 @@
-"""Scorecard, performance and hybrid report builders. Input: his catalogue.json + model measure names.
-Output: PBIR folders his create-item step can deploy (+ <folder>.meta/ with roles and warnings, not uploaded)."""
+"""Scorecard, performance and hybrid report builders. Input: the profiler's catalogue.json + model measure names.
+Output: PBIR folders the pipeline's create-item step can deploy (+ <folder>.meta/ with roles and warnings, not uploaded)."""
 import json
 import math
 import sys

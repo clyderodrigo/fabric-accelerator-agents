@@ -1,7 +1,7 @@
 """Run every standalone check for one build output.
 
   python developer/checks/run_all.py --catalogue C [--model-measures M] [--reports <dir with report folders>] [--instructions instructions.md] [--datasource datasource.selected.json]
-Exit code 1 if any check reports an ERROR. Does not touch his scripts/check_build.py (run that too).
+Exit code 1 if any check reports an ERROR. Does not touch scripts/check_build.py (run that too).
 """
 import argparse
 import sys

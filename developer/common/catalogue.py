@@ -1,4 +1,4 @@
-"""Catalogue loading and KPI resolution (his catalogue.json format + optional fields).
+"""Catalogue loading and KPI resolution (the profiler's catalogue.json format + optional fields).
 
 Optional kpis[] fields (all backward compatible; a catalogue without them still works):
   targetMeasure, pyMeasure, statusMeasure, trendMeasure   names of existing model measures
@@ -30,7 +30,7 @@ def load(path):
 
 
 def measures_table(cat):
-    """His rule (semantic-modeller 5b): one measures table named '<process> Measures'."""
+    """The rule (semantic-modeller 5b): one measures table named '<process> Measures'."""
     return cat.get("measuresTable") or f"{cat['process']} Measures"    # optional override for an existing model
 
 
@@ -45,7 +45,7 @@ def headline_names(cat):
 
 
 def stage_kpis(cat, headline_only=False):
-    """Ordered {stage: [kpi names]} using the questions of each stage (his display-folder rule: one folder per stage).
+    """Ordered {stage: [kpi names]} using the questions of each stage (the display-folder rule: one folder per stage).
     headline_only=True keeps only the headline KPIs (scorecard / overview); with no KPI marked it returns all of them."""
     out = _stage_kpis(cat)
     h = headline_names(cat) if headline_only else None
@@ -177,7 +177,7 @@ def slug(s):
 
 
 def bind_dimension(cat, dim, attr):
-    """(table, column) the visuals bind to. Default = (dimension, attribute) as in his catalogue; a dimensions[] entry may add
+    """(table, column) the visuals bind to. Default = (dimension, attribute) as in the profiler catalogue; a dimensions[] entry may add
     optional "table" / "column" when the model's names differ (the title / slicer header keeps the catalogue attribute)."""
     for d in cat.get("dimensions", []):
         if d.get("dimension") == dim and d.get("attribute") == attr:

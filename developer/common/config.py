@@ -4,20 +4,20 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 DEV = HERE.parent                      # developer/
-REPO = DEV.parent                      # his repo root (read-only: only templates/ is read)
+REPO = DEV.parent                      # the builder repo root (read-only: only templates/ is read)
 
 REPORT_DEFAULTS = {
     "themeName": "Accelerator Glass",
     "calendar": {"table": "Calendar", "date": "Date", "year": "Year", "month": "Month"},
     "defaultYear": None,                # e.g. 2026; None = no default year filter
-    "logoFile": "logo_placeholder_white.png",   # slot: neutral placeholder; put your own file in reports/assets/logo/ and set logoFile
+    "logoFile": "logo_placeholder_white.png",   # slot: neutral placeholder; put a custom file in reports/assets/logo/ and set logoFile
     "industryLabel": None,              # None = catalogue industry
     "industryBadge": None,              # None = singular of the industry label ("Chemicals" -> "Chemical")
     "deltaColours": {"Better": "#15803D", "Worse": "#B91C1C", "Flat": "#5A5F73"},   # vs PY line: PY direction + betterWhen only
     "statusColours": {"On track": "#113F79", "Watch": "#E8833A", "Off track": "#C00000"},
     "statusRule": {"watchBand": 0.02},  # favourable variance: >= 0 On track, >= -2% Watch, else Off track
     "tileColumns": None,                # None = as many columns as the largest stage has KPIs (3..6), like the live scorecard
-    "modelId": "00000000-0000-0000-0000-000000000000",   # placeholder; his flow sets it before create-item
+    "modelId": "00000000-0000-0000-0000-000000000000",   # placeholder; the builder pipeline sets it before create-item
     "reportName": None,
     "notes": [],                        # extra bullets for the Notes tooltip
 }
@@ -29,7 +29,7 @@ AGENT_DEFAULTS = {
     "caveats": [],                      # extra one-line rules
     "synonyms": {},                     # {"term": "KPI name"}
     "maxChars": 10000,                  # hard gate: output must be strictly shorter
-    "examplesPerQuestion": None,        # None -> 10 standard / 20 extended (his docs/analytics-depth.md)
+    "examplesPerQuestion": None,        # None -> 10 standard / 20 extended (the builder's docs/analytics-depth.md)
     "analyticsDepth": "standard",
 }
 

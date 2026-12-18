@@ -1,5 +1,5 @@
 """Local LAYOUT MOCK of a generated PBIR page (Pillow). Not a Power BI render: it draws the generated geometry, fonts,
-colours and text with sample values so you can see overlap/clipping before any deploy. No Fabric call, no model.
+colours and text with sample values to show overlap/clipping before any deploy. No Fabric call, no model.
 
   python developer/reports/render_mock.py <report folder> <out folder> [--page "<display name substring>"] [--samples samples.json] [--scale 1.5]
 samples.json (optional): {"measures": {"Revenue TD": "€1,868.3M"}, "numbers": {"Revenue TD": {"value": 1868.3, "target": 1853.5, "py": 1643.2}}}
@@ -301,7 +301,7 @@ def render_page(rep, pdir, out, samples, resolved, sc):
             meas = vv["query"]["queryState"]["Data"]["projections"][0]["field"]["Measure"]["Property"]
             props = o["value"][0]["properties"]
             es = ext_sample(meas, ext, resolved, samples)
-            if es is None:                                   # a model measure (his status / label measure): text from the same numbers and rules
+            if es is None:                                   # a model measure (a status / label measure): text from the same numbers and rules
                 mm = measure_map(resolved).get(meas)
                 es = {"text": "n/a", "colour": None}
                 if mm:

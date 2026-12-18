@@ -314,7 +314,7 @@ def topn_filter(name, cat_ent, cat_col, m_ent, m, top):
 
 
 class Report:
-    """Copy-then-fill from his templates/report (.platform, definition.pbir, report.json, version.json, base theme) and from the live-report
+    """Copy-then-fill from the builder's templates/report (.platform, definition.pbir, report.json, version.json, base theme) and from the live-report
     visual templates. Report-level measures go to definition/reportExtensions.json."""
 
     def __init__(self, name, cfg, repo, assets, measures_table="Measures"):

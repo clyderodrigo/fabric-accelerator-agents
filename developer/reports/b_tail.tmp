@@ -227,7 +227,7 @@ def detail_pages(ctx, R, W=1280, H=720, fs=1.0, nav_reserve=NAV_RESERVE, decorat
                 cols = [("col", *C.bind_dimension(ctx.cat, dim, attr))] + [("m", M, k["value"], F.format_string(k)) for k in tbl_kpis]
                 page.table("tbl", cols, m, bottom - tbl_h, W - 2 * m, tbl_h, f"{attr} detail")
             if len(page.visuals) < 8:
-                ctx.warn(f"page '{disp}' has {len(page.visuals)} visuals (his analyticsDepth asks for 8+ on average): the catalogue question has too few KPIs/cut-bys")
+                ctx.warn(f"page '{disp}' has {len(page.visuals)} visuals (the configured analyticsDepth asks for 8+ on average): the catalogue question has too few KPIs/cut-bys")
             footnote(ctx, R, page, H - nav_reserve - 22 * s, W, s=s, fs=fs, notes_page_obj=notes_obj)
             if decorate:
                 decorate(page, stage["name"])

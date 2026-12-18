@@ -67,7 +67,7 @@ def main():
     expect("over 10,000 characters", errors(check_agent.check(good + "x" * 6000, cat, mm)), "must be fewer than")
     two = copy.deepcopy(cat); two["stages"][0]["questions"].append({"id": "Q10", "text": "Another question?", "kpis": ["Revenue TD"], "cutBy": []})
     t = good.replace("Q1 Is revenue", "Qx Is revenue") + "\nQ10 Another question? Use Revenue TD."
-    expect("Q1 missing but Q10 present (his substring check passes this)", errors(check_agent.check(t, two, mm)), "Q1")
+    expect("Q1 missing but Q10 present (the builder's substring check passes this)", errors(check_agent.check(t, two, mm)), "Q1")
     expect("KPI missing from glossary", errors(check_agent.check(good.replace("OTIF %:", "OTIFX:"), cat, mm)), "OTIF %")
     expect("ANSWER STYLE rule altered", errors(check_agent.check(good.replace("No preamble.", "Preamble ok."), cat, mm)), "ANSWER STYLE")
     # report
@@ -291,11 +291,11 @@ def main():
         tdir = Path(td) / "definition" / "tables"; tdir.mkdir(parents=True)
         (tdir / "Customer.tmdl").write_text("table Customer\n\tcolumn CustomerName\n\t\tdataType: string\n\tcolumn CustomerID\n\t\tdataType: int64\n\t\tisHidden\n", encoding="utf-8")
         (tdir / "M.tmdl").write_text("table M\n\tmeasure 'Revenue TD' = 1\n\t\tformatString: #,##0.0\n\tmeasure 'Share %' = 1\n\t\tformatString: 0.0%\n\tmeasure 'Hidden M' = 1\n\t\tisHidden\n", encoding="utf-8")
-        d1 = H5.from_tmdl(tdir, FAKE_M, FAKE_W, "My Model")
-        d2 = H5.from_tmdl(tdir.parent.parent, FAKE_M, FAKE_W, "My Model")
+        d1 = H5.from_tmdl(tdir, FAKE_M, FAKE_W, "Test Model")
+        d2 = H5.from_tmdl(tdir.parent.parent, FAKE_M, FAKE_W, "Test Model")
         names = {e["display_name"]: [c["display_name"] for c in e["children"]] for e in d1["elements"]}
         eq("from-tmdl: tables, visible columns and measures only (hidden left out)", names, {"Customer": ["CustomerName"], "M": ["Revenue TD", "Share %"]})
-        eq("from-tmdl: same keys as an agent's datasource.json", sorted(d1) == sorted(["$schema", "artifactId", "workspaceId", "dataSourceInstructions", "displayName", "type", "userDescription", "metadata", "elements"]) and d1["type"] == "semantic_model" and d1["displayName"] == "My Model", True)
+        eq("from-tmdl: same keys as an agent's datasource.json", sorted(d1) == sorted(["$schema", "artifactId", "workspaceId", "dataSourceInstructions", "displayName", "type", "userDescription", "metadata", "elements"]) and d1["type"] == "semantic_model" and d1["displayName"] == "Test Model", True)
         eq("from-tmdl: ids come from the arguments; element ids are generated and repeatable", d1["artifactId"] == FAKE_M and d1 == d2 and len({c["id"] for e in d1["elements"] for c in e["children"]}) == 3, True)
         eq("from-tmdl: data types (string, measure by format string)", [c["data_type"] for e in d1["elements"] for c in e["children"]], ["String", "Decimal", "Double"])
         H5.apply(d1, cat, {"Revenue TD"})
@@ -441,7 +441,7 @@ def main():
     with tempfile.TemporaryDirectory() as td2:
         tdir2 = Path(td2) / "tables"; tdir2.mkdir()
         (tdir2 / "M.tmdl").write_text("table M\n\tmeasure 'Revenue TD' = 1\n\t\tformatString: #,##0.0\n", encoding="utf-8")
-        dn = H5.from_tmdl(tdir2, "dry-run-id-12", "dry-run-id-2", "My Model"); dn2 = H5.from_tmdl(tdir2, "dry-run-id-12", "dry-run-id-2", "My Model")
+        dn = H5.from_tmdl(tdir2, "dry-run-id-12", "dry-run-id-2", "Test Model"); dn2 = H5.from_tmdl(tdir2, "dry-run-id-12", "dry-run-id-2", "Test Model")
         eq("select_datasource: a non-GUID id is kept as it is, element ids stay stable", dn["artifactId"] == "dry-run-id-12" and dn["workspaceId"] == "dry-run-id-2" and dn == dn2 and len(dn["elements"][0]["id"]) == 36, True)
     # descriptions: the catalogue definition becomes the measure description, an existing one is never overwritten
     tm = "table M\n\n\t/// Own text.\n\tmeasure 'Revenue TD' = 1\n\t\tformatString: 0\n\n\tmeasure 'OTIF %' = 2\n\t\tformatString: 0\n\n\tmeasure Unlisted = 3\n"

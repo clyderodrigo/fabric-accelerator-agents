@@ -1,7 +1,7 @@
-"""Standalone report checks (his scripts/check_build.py is NOT touched; call this next to it).
+"""Standalone report checks (scripts/check_build.py is NOT touched; call this next to it).
 
   python developer/checks/check_report.py <report folder> [--catalogue C] [--model-measures M] [--validator]
-Checks: byConnection, custom theme registered + file + name match (a missing theme is an ERROR here, only a warning in his check),
+Checks: byConnection, custom theme registered + file + name match (a missing theme is an ERROR here, only a warning in the builder's check),
 no placeholders / template leftovers, every bound measure exists in the model, truncation (estimated text width vs box width for
 every value card and every single-line text), minimum visuals per page (warning), optional powerbi-report-author validate.
 Exit code 1 on any ERROR.
@@ -188,7 +188,7 @@ def check(report, model_measures=None, catalogue=None, run_validator=False):
         counts[pg["displayName"]] = (pg.get("type") == "Tooltip", len(list((pj.parent / "visuals").glob("*/visual.json"))))
     for name, (tip, n) in counts.items():
         if not tip and n < 8:
-            warn(f"page '{name}' has {n} visuals (his analyticsDepth asks for 8+ on average)")
+            warn(f"page '{name}' has {n} visuals (the configured analyticsDepth asks for 8+ on average)")
     if run_validator:
         exe = shutil.which("powerbi-report-author") or shutil.which("powerbi-report-author.cmd")
         if not exe:

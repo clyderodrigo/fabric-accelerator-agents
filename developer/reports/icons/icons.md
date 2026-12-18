@@ -23,7 +23,7 @@ files, register them in the report (below) and add the page or heading to the ma
 - Image visuals: padding 0, visual header off.
 
 ## Page → icon
-The examples are the Chemical suites' page names. Use the same icon for the same idea in your industry.
+The examples are the Chemical suites' page names. Use the same icon for the same idea in the target industry.
 
 | Navigator button / page name | Icon |
 |---|---|

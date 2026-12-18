@@ -72,7 +72,7 @@ set to type `Canvas` pointing at that page. Keep a short footnote on the page wh
 - Images used as accents: padding 0, visual header off.
 
 ## Page size and navigator (all report kinds)
-- Every visible page is **1280x720** (his grid), including the hybrid Overview. Only the Notes tooltip page has its own size.
+- Every visible page is **1280x720** (the standard grid), including the hybrid Overview. Only the Notes tooltip page has its own size.
 - **Bottom navigator** at y 676 (36 px high, one font size per page) on every visible page of a multi-page report; detail pages of the
   hybrid / combined kinds also carry a **Back to overview / Back to scorecard** button at the right end. The footnote sits above it.
 

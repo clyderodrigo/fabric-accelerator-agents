@@ -1,6 +1,6 @@
 # Optional CONFIG.json and catalogue.json fields (hook H7)
 
-His configurator keeps unknown keys (AGENTS.md: "Preserve unknown keys when editing CONFIG.json"), so these can be added by hand or by a
+The configurator keeps unknown keys (AGENTS.md: "Preserve unknown keys when editing CONFIG.json"), so these can be added by hand or by a
 later configurator change without breaking anything. The generators also accept the same objects as a standalone JSON file
 (`--config style.json`), which is how the examples run. Every key is optional; defaults are in `developer/common/config.py`.
 
@@ -34,11 +34,11 @@ later configurator change without breaking anything. The generators also accept 
 }
 ```
 
-- `calendar` must match the date table his modeller built (template default: table `Calendar`, columns `Date`, `Year`, `Month`). The H5 selection also uses it to tick the date table.
+- `calendar` must match the date table the pipeline's modeller built (template default: table `Calendar`, columns `Date`, `Year`, `Month`). The H5 selection also uses it to tick the date table.
 - `logoFile`: the logo slot. Put the file in `developer/reports/assets/logo/` (or give another file name there).
 - `agentStyle.reportName`: the report quoted in the last ANSWER STYLE line ("For full detail see the <name> report."). It is never built from the catalogue title: unset = the line is left out and `agent_build.json` records a warning.
 - `agentStyle.dataEndDate` / `defaultPeriod`: only used when no `--data-window` file is given (the DATA section is then generic). With `query_data_window.py` the data window comes from the model.
-- A `FABRIC-BUILDER.html` change (new fields in the form) is NOT part of this proposal; it would need his decision.
+- A `FABRIC-BUILDER.html` change (new fields in the form) is NOT part of this proposal; it would need the owner's decision.
 
 ## catalogue.json (all optional; a catalogue without them works as before)
 

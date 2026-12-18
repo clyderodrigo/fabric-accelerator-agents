@@ -1,5 +1,5 @@
 """model_addons: emit TMDL for the Target / PY / Status / vs PY Label measures the report generators expect and the
-model does not have yet. OUTPUT ONLY: it never edits a model. His semantic-modeller step 5b appends the snippet to
+model does not have yet. OUTPUT ONLY: it never edits a model. The semantic-modeller step 5b appends the snippet to
 '<process> Measures' (same display folder = the KPI's catalogue stage).
 
 Status rule (favourable variance v = (value - target)/|target| for Higher-is-better, (target - value)/|target| for Lower):

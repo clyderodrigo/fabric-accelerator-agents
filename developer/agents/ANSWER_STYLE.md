@@ -31,12 +31,12 @@ Then replace every older "say FABRICATED" sentence with "mark with ◆" so the a
 - If an old section limits a table to "every category", change it to the top 12 and say so (the block's row limit wins).
 - Count characters after every trim and keep a short TRIMS list (what was removed, characters removed and added).
   The first rollout went from 4,400-9,500 characters to 5,400-9,900.
-- Keep sentences someone added to the live instructions: **re-read every live agent right before you rebase**. In the
+- Keep sentences someone added to the live instructions: **re-read every live agent right before rebasing**. In the
   first rollout one agent had gained a sentence after the backup the draft was built from, and a build from the old
   backup would have reverted it.
 
 ## Workflow
-1. getDefinition of every agent; save it to the backup folder; compare each live draft with the source of your build.
+1. getDefinition of every agent; save it to the backup folder; compare each live draft with the source of the build.
 2. Build the drafts locally (one script, one diff and one TRIMS file per agent).
 3. Show the diffs and wait for an OK. Update **only** `Files/Config/draft/stage_config.json`, send every other part
    back byte-identical (SHA256), read back, and check that the published instructions are unchanged.

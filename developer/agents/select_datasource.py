@@ -1,6 +1,6 @@
 """H5: set the data agent's table / column / measure selection (is_selected) from the catalogue. LOCAL TRANSFORM ONLY.
 
-His flow today attaches the semantic model and leaves the selection to the portal. The draft datasource definition of a data agent
+The builder pipeline today attaches the semantic model and leaves the selection to the portal. The draft datasource definition of a data agent
 (`Files/Config/draft/semantic-model-<name>/datasource.json`, from getDefinition) is a list of elements (tables, the measures table) with
 children (columns, measures), each with `is_selected`. This script reads such a file and writes a copy where ONLY is_selected values
 changed:
@@ -14,7 +14,7 @@ changed:
   excludeColumns : catalogue list ("Table[Column]", "Table.Column" or a bare "Column" for every table), never selected, so the agent
                    cannot use forbidden fields (e.g. Division, Facility)
   everything else : not selected
-Applying the result is Fabric work: his fabric_api.py getDefinition -> this script -> updateDefinition (draft part only, never
+Applying the result is Fabric work: the pipeline's fabric_api.py getDefinition -> this script -> updateDefinition (draft part only, never
 published/). That call sequence is in README.md; this script makes no network call.
 
   python developer/agents/select_datasource.py --catalogue C --datasource in.json --out out.json [--model-measures M] [--config CONFIG.json] [--report report.md]

@@ -4,7 +4,7 @@
 
 The query is EVALUATE ROW("first", MIN(T[C]), "last", MAX(T[C])) through the Power BI executeQueries endpoint (read-only; it changes nothing).
 The ids are arguments and are NOT written to the output; the file holds only the two dates and the column they came from.
-Token: `az account get-access-token --resource https://analysis.windows.net/powerbi/api` (you must be signed in with az).
+Token: `az account get-access-token --resource https://analysis.windows.net/powerbi/api` (requires an az sign-in).
 """
 import argparse
 import json
