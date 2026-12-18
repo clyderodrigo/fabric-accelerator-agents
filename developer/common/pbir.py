@@ -92,6 +92,7 @@ class Page:
         self.name = hid("page:" + key)
         self.visuals, self.z, self.n = [], 0, 0
         self.filters = []        # page-level filters (filterConfig in page.json)
+        self.year_slicer, self.by_year = None, []     # the Year slicer and the by-Year charts: the slicer must not filter them (visualInteractions)
 
     # ---- placement -------------------------------------------------------------------------------------------
     def _next(self, seed):
@@ -175,7 +176,11 @@ class Page:
                 o = v["visual"]["objects"]
                 o["general"][0]["properties"].pop("filter", None)
                 o["selection"] = [{"properties": {"strictSingleSelect": B(False)}}]
-        return self._p("slicer", seed, x, y, w, h, "slicer header", 12, header, dict(ent=entity, col=column, header=header, default=default if default is not None else 0), post)
+        v = self._p("slicer", seed, x, y, w, h, "slicer header", 12, header, dict(ent=entity, col=column, header=header, default=default if default is not None else 0), post)
+        cal = self.report.cfg["calendar"]
+        if entity == cal["table"] and column == cal["year"]:
+            self.year_slicer = v["name"]
+        return v
 
     def open_button(self, seed, x, y, w, h, text, link, tooltip, size=12):
         return self._p("open_button", seed, x, y, w, h, "navigator pill", size, text, dict(text=text, link=link, tooltip=tooltip, size=size), w_text=w - 28)
@@ -242,7 +247,11 @@ class Page:
         def post(v):
             no_subtitle(v)
             v["visual"]["objects"]["labels"] = [{"properties": {"show": B(False)}}]
-        return self._p("line", seed, x, y, w, h, "chart title", 12, title, dict(cat_ent=cat_ent, cat_col=cat_col, color="#113F79", title=title, y_projection=p), post)
+        v = self._p("line", seed, x, y, w, h, "chart title", 12, title, dict(cat_ent=cat_ent, cat_col=cat_col, color="#113F79", title=title, y_projection=p), post)
+        cal = self.report.cfg["calendar"]
+        if cat_ent == cal["table"] and cat_col == cal["year"]:
+            self.by_year.append(v["name"])
+        return v
 
     def table(self, seed, x, y, w, h, title, cols, top=None):
         """cols: [('col', entity, column, header)] + [('m', measure, header, fmt, disp, prec)]. Column widths add up to the table width minus the
@@ -292,6 +301,8 @@ class Page:
         page["objects"] = {"background": [{"properties": bg}]}
         if self.filters:
             page["filterConfig"] = {"filters": self.filters}
+        if self.year_slicer and self.by_year:     # a by-Year chart shows every year: the Year slicer does not filter it (otherwise it is one dot)
+            page["visualInteractions"] = [{"source": self.year_slicer, "target": t, "type": "NoFilter"} for t in self.by_year]
         (pdir / "page.json").write_text(json.dumps(page, indent=2, ensure_ascii=False), encoding="utf-8")
         for v in self.visuals:
             self.report.mark_extension(v)
