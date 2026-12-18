@@ -1,0 +1,44 @@
+== report: Production and Maintenance Hybrid
+  [report] OK    custom theme registered: AcceleratorGlass.json
+  [report] OK    2 measure bindings exist in the model
+  [report] OK    no truncation or clipping risk in 48 text items (width and height at the rendered size)
+  [report] OK    0 sparkline(s) >= 45px, 2 table(s) fit their width, no auto subtitle on 6 chart/table visual(s)
+  [report] OK    KPI coverage: all 2 catalogue KPIs are on the overview
+  [report] OK    powerbi-report-author validate: succeededWithWarnings, 0 error(s), 10 warning(s)
+  [typography] OK    48 text items: every role within standard, one size per role per page
+  [bindings] OK    navigator on all 3 visible pages, all 1280x720; bindings: 4 charts (category axis, data labels, category + measure bound), 2 tables (columns + measures), 8 cards (measure bound)
+  [bindings] OK    no share/concentration KPI is broken down by a non-calendar dimension
+== report: Production and Maintenance Performance
+  [report] OK    custom theme registered: AcceleratorGlass.json
+  [report] OK    2 measure bindings exist in the model
+  [report] OK    no truncation or clipping risk in 28 text items (width and height at the rendered size)
+  [report] OK    0 sparkline(s) >= 45px, 2 table(s) fit their width, no auto subtitle on 6 chart/table visual(s)
+  [report] OK    powerbi-report-author validate: succeededWithWarnings, 0 error(s), 6 warning(s)
+  [typography] OK    28 text items: every role within standard, one size per role per page
+  [bindings] OK    navigator on all 2 visible pages, all 1280x720; bindings: 4 charts (category axis, data labels, category + measure bound), 2 tables (columns + measures), 5 cards (measure bound)
+  [bindings] OK    no share/concentration KPI is broken down by a non-calendar dimension
+== report: Production and Maintenance Scorecard
+  [report] OK    custom theme registered: AcceleratorGlass.json
+  [report] OK    2 measure bindings exist in the model
+  [report] OK    no truncation or clipping risk in 12 text items (width and height at the rendered size)
+  [report] OK    0 sparkline(s) >= 45px, 0 table(s) fit their width, no auto subtitle on 2 chart/table visual(s)
+  [report] OK    KPI coverage: all 2 catalogue KPIs are on the scorecard
+  [report] OK    powerbi-report-author validate: succeededWithWarnings, 0 error(s), 6 warning(s)
+  [typography] OK    12 text items: every role within standard, one size per role per page
+  [bindings] OK    navigator on all 1 visible pages, all 1280x720; bindings: 2 charts (category axis, data labels, category + measure bound), 0 tables (columns + measures), 3 cards (measure bound)
+  [bindings] OK    no share/concentration KPI is broken down by a non-calendar dimension
+== report: Production and Maintenance Scorecard x Performance
+  [report] OK    custom theme registered: AcceleratorGlass.json
+  [report] OK    2 measure bindings exist in the model
+  [report] OK    no truncation or clipping risk in 46 text items (width and height at the rendered size)
+  [report] OK    0 sparkline(s) >= 45px, 2 table(s) fit their width, no auto subtitle on 8 chart/table visual(s)
+  [report] OK    KPI coverage: all 2 catalogue KPIs are on the scorecard
+  [report] OK    powerbi-report-author validate: succeededWithWarnings, 0 error(s), 10 warning(s)
+  [typography] OK    46 text items: every role within standard, one size per role per page
+  [bindings] OK    navigator on all 3 visible pages, all 1280x720; bindings: 6 charts (category axis, data labels, category + measure bound), 2 tables (columns + measures), 8 cards (measure bound)
+  [bindings] OK    no share/concentration KPI is broken down by a non-calendar dimension
+== agent: instructions.md
+  [agent] OK    5056 characters (< 10000)
+  [agent] OK    sections, ANSWER STYLE, questions, glossary and model names checked
+
+TOTAL: 0 error(s)

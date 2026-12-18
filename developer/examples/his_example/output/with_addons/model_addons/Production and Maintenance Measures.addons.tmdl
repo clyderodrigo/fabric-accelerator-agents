@@ -1,0 +1,7 @@
+/// model_addons output for 'Production and Maintenance Measures'. Append these measures inside that table, before its partition.
+/// Generated: do not hand-edit; change the catalogue and regenerate. Rule: v>=0 On track, v>=-2% Watch, else Off track.
+
+	/// Label of the Notes tooltip card
+	measure 'Notes Label' = UNICHAR ( 9432 ) & " Notes"
+		displayFolder: Report
+		isHidden

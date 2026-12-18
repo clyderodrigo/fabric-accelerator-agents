@@ -1,0 +1,147 @@
+{
+ "_template": "edge_rule",
+ "_params": [
+  "ent",
+  "m"
+ ],
+ "name": "@@name@@",
+ "position": {
+  "x": "@@x@@",
+  "y": "@@y@@",
+  "z": "@@z@@",
+  "height": "@@h@@",
+  "width": "@@w@@",
+  "tabOrder": "@@z@@"
+ },
+ "visual": {
+  "visualType": "image",
+  "objects": {
+   "image": [
+    {
+     "properties": {
+      "sourceFile": {
+       "image": {
+        "name": {
+         "expr": {
+          "Literal": {
+           "Value": "'edge_clear.png'"
+          }
+         }
+        },
+        "url": {
+         "expr": {
+          "ResourcePackageItem": {
+           "PackageName": "RegisteredResources",
+           "PackageType": 1,
+           "ItemName": "edge_clear.png"
+          }
+         }
+        },
+        "scaling": {
+         "expr": {
+          "Literal": {
+           "Value": "'Normal'"
+          }
+         }
+        }
+       }
+      },
+      "fit": {
+       "expr": {
+        "Literal": {
+         "Value": "'Stretch'"
+        }
+       }
+      }
+     }
+    }
+   ]
+  },
+  "visualContainerObjects": {
+   "padding": [
+    {
+     "properties": {
+      "top": {
+       "expr": {
+        "Literal": {
+         "Value": "0D"
+        }
+       }
+      },
+      "bottom": {
+       "expr": {
+        "Literal": {
+         "Value": "0D"
+        }
+       }
+      },
+      "left": {
+       "expr": {
+        "Literal": {
+         "Value": "0D"
+        }
+       }
+      },
+      "right": {
+       "expr": {
+        "Literal": {
+         "Value": "0D"
+        }
+       }
+      }
+     }
+    }
+   ],
+   "visualHeader": [
+    {
+     "properties": {
+      "show": {
+       "expr": {
+        "Literal": {
+         "Value": "false"
+        }
+       }
+      }
+     }
+    }
+   ],
+   "background": [
+    {
+     "properties": {
+      "show": {
+       "expr": {
+        "Literal": {
+         "Value": "true"
+        }
+       }
+      },
+      "color": {
+       "solid": {
+        "color": {
+         "expr": {
+          "Measure": {
+           "Expression": {
+            "SourceRef": {
+             "Entity": "@@ent@@"
+            }
+           },
+           "Property": "@@m@@"
+          }
+         }
+        }
+       }
+      },
+      "transparency": {
+       "expr": {
+        "Literal": {
+         "Value": "0D"
+        }
+       }
+      }
+     }
+    }
+   ]
+  },
+  "drillFilterOtherVisuals": true
+ }
+}

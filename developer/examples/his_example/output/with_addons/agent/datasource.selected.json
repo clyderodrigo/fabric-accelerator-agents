@@ -1,0 +1,121 @@
+{
+  "artifactId": "00000000-0000-0000-0000-000000000000",
+  "workspaceId": "00000000-0000-0000-0000-000000000000",
+  "elements": [
+    {
+      "display_name": "Production and Maintenance Measures",
+      "type": "semantic_model.table",
+      "is_selected": true,
+      "children": [
+        {
+          "display_name": "Schedule Adherence",
+          "type": "semantic_model.measure",
+          "is_selected": true
+        },
+        {
+          "display_name": "Scrap Rate",
+          "type": "semantic_model.measure",
+          "is_selected": true
+        }
+      ]
+    },
+    {
+      "display_name": "Calendar",
+      "type": "semantic_model.table",
+      "is_selected": true,
+      "children": [
+        {
+          "display_name": "Date",
+          "type": "semantic_model.column",
+          "is_selected": true
+        },
+        {
+          "display_name": "Date Key",
+          "type": "semantic_model.column",
+          "is_selected": false
+        },
+        {
+          "display_name": "Internal Id",
+          "type": "semantic_model.column",
+          "is_selected": false
+        },
+        {
+          "display_name": "Month",
+          "type": "semantic_model.column",
+          "is_selected": true
+        },
+        {
+          "display_name": "Month Key",
+          "type": "semantic_model.column",
+          "is_selected": false
+        },
+        {
+          "display_name": "Year",
+          "type": "semantic_model.column",
+          "is_selected": true
+        },
+        {
+          "display_name": "Year Key",
+          "type": "semantic_model.column",
+          "is_selected": false
+        }
+      ]
+    },
+    {
+      "display_name": "Facility",
+      "type": "semantic_model.table",
+      "is_selected": true,
+      "children": [
+        {
+          "display_name": "Facility Name",
+          "type": "semantic_model.column",
+          "is_selected": true
+        },
+        {
+          "display_name": "Facility Name Key",
+          "type": "semantic_model.column",
+          "is_selected": false
+        },
+        {
+          "display_name": "Internal Id",
+          "type": "semantic_model.column",
+          "is_selected": false
+        }
+      ]
+    },
+    {
+      "display_name": "Item",
+      "type": "semantic_model.table",
+      "is_selected": true,
+      "children": [
+        {
+          "display_name": "Internal Id",
+          "type": "semantic_model.column",
+          "is_selected": false
+        },
+        {
+          "display_name": "Item Group",
+          "type": "semantic_model.column",
+          "is_selected": true
+        },
+        {
+          "display_name": "Item Group Key",
+          "type": "semantic_model.column",
+          "is_selected": false
+        }
+      ]
+    },
+    {
+      "display_name": "Unused Staging",
+      "type": "semantic_model.table",
+      "is_selected": false,
+      "children": [
+        {
+          "display_name": "Raw Code",
+          "type": "semantic_model.column",
+          "is_selected": false
+        }
+      ]
+    }
+  ]
+}

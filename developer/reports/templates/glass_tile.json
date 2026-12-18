@@ -1,0 +1,221 @@
+{
+ "_template": "glass_tile",
+ "_params": [
+  "color",
+  "fill",
+  "fill_transp",
+  "pad_bottom",
+  "pad_left",
+  "pad_right",
+  "pad_top",
+  "radius",
+  "size",
+  "text"
+ ],
+ "name": "@@name@@",
+ "position": {
+  "x": "@@x@@",
+  "y": "@@y@@",
+  "z": "@@z@@",
+  "height": "@@h@@",
+  "width": "@@w@@",
+  "tabOrder": "@@z@@"
+ },
+ "visual": {
+  "visualType": "textbox",
+  "objects": {
+   "general": [
+    {
+     "properties": {
+      "paragraphs": [
+       {
+        "textRuns": [
+         {
+          "value": "@@text@@",
+          "textStyle": {
+           "fontFamily": "Segoe UI Semibold",
+           "fontSize": "@@size@@pt",
+           "color": "@@color@@"
+          }
+         }
+        ]
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "visualContainerObjects": {
+   "background": [
+    {
+     "properties": {
+      "show": {
+       "expr": {
+        "Literal": {
+         "Value": "true"
+        }
+       }
+      },
+      "color": {
+       "solid": {
+        "color": {
+         "expr": {
+          "Literal": {
+           "Value": "'@@fill@@'"
+          }
+         }
+        }
+       }
+      },
+      "transparency": {
+       "expr": {
+        "Literal": {
+         "Value": "@@fill_transp@@D"
+        }
+       }
+      }
+     }
+    }
+   ],
+   "border": [
+    {
+     "properties": {
+      "show": {
+       "expr": {
+        "Literal": {
+         "Value": "true"
+        }
+       }
+      },
+      "color": {
+       "solid": {
+        "color": {
+         "expr": {
+          "Literal": {
+           "Value": "'#FFFFFF'"
+          }
+         }
+        }
+       }
+      },
+      "radius": {
+       "expr": {
+        "Literal": {
+         "Value": "@@radius@@D"
+        }
+       }
+      }
+     }
+    }
+   ],
+   "padding": [
+    {
+     "properties": {
+      "top": {
+       "expr": {
+        "Literal": {
+         "Value": "@@pad_top@@D"
+        }
+       }
+      },
+      "bottom": {
+       "expr": {
+        "Literal": {
+         "Value": "@@pad_bottom@@D"
+        }
+       }
+      },
+      "left": {
+       "expr": {
+        "Literal": {
+         "Value": "@@pad_left@@D"
+        }
+       }
+      },
+      "right": {
+       "expr": {
+        "Literal": {
+         "Value": "@@pad_right@@D"
+        }
+       }
+      }
+     }
+    }
+   ],
+   "dropShadow": [
+    {
+     "properties": {
+      "show": {
+       "expr": {
+        "Literal": {
+         "Value": "true"
+        }
+       }
+      },
+      "preset": {
+       "expr": {
+        "Literal": {
+         "Value": "'Custom'"
+        }
+       }
+      },
+      "position": {
+       "expr": {
+        "Literal": {
+         "Value": "'Outer'"
+        }
+       }
+      },
+      "color": {
+       "solid": {
+        "color": {
+         "expr": {
+          "Literal": {
+           "Value": "'#0B2A55'"
+          }
+         }
+        }
+       }
+      },
+      "transparency": {
+       "expr": {
+        "Literal": {
+         "Value": "82D"
+        }
+       }
+      },
+      "shadowSpread": {
+       "expr": {
+        "Literal": {
+         "Value": "0D"
+        }
+       }
+      },
+      "shadowBlur": {
+       "expr": {
+        "Literal": {
+         "Value": "14D"
+        }
+       }
+      },
+      "angle": {
+       "expr": {
+        "Literal": {
+         "Value": "90D"
+        }
+       }
+      },
+      "shadowDistance": {
+       "expr": {
+        "Literal": {
+         "Value": "4D"
+        }
+       }
+      }
+     }
+    }
+   ]
+  },
+  "drillFilterOtherVisuals": true
+ }
+}

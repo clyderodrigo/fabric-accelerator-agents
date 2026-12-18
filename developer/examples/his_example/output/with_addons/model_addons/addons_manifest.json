@@ -1,0 +1,15 @@
+{
+ "emitted": [
+  "Notes Label"
+ ],
+ "skipped": [
+  {
+   "kpi": "Schedule Adherence",
+   "reason": "no target in the model and no targetValue/targetExpression: no Target, no Status"
+  },
+  {
+   "kpi": "Scrap Rate",
+   "reason": "no target in the model and no targetValue/targetExpression: no Target, no Status"
+  }
+ ]
+}

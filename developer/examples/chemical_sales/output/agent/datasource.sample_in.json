@@ -1,0 +1,374 @@
+{
+  "artifactId": "00000000-0000-0000-0000-000000000000",
+  "workspaceId": "00000000-0000-0000-0000-000000000000",
+  "elements": [
+    {
+      "display_name": "Sales and Customer Measures",
+      "type": "semantic_model.table",
+      "is_selected": true,
+      "children": [
+        {
+          "display_name": "Average Days Late",
+          "type": "semantic_model.measure",
+          "is_selected": true
+        },
+        {
+          "display_name": "Avg Price TD",
+          "type": "semantic_model.measure",
+          "is_selected": true
+        },
+        {
+          "display_name": "Contribution to Growth %",
+          "type": "semantic_model.measure",
+          "is_selected": true
+        },
+        {
+          "display_name": "In-full %",
+          "type": "semantic_model.measure",
+          "is_selected": true
+        },
+        {
+          "display_name": "OTIF %",
+          "type": "semantic_model.measure",
+          "is_selected": true
+        },
+        {
+          "display_name": "On-time %",
+          "type": "semantic_model.measure",
+          "is_selected": true
+        },
+        {
+          "display_name": "Open Order Backlog",
+          "type": "semantic_model.measure",
+          "is_selected": true
+        },
+        {
+          "display_name": "Orders PY",
+          "type": "semantic_model.measure",
+          "is_selected": true
+        },
+        {
+          "display_name": "Orders TD",
+          "type": "semantic_model.measure",
+          "is_selected": true
+        },
+        {
+          "display_name": "Price Effect",
+          "type": "semantic_model.measure",
+          "is_selected": true
+        },
+        {
+          "display_name": "Revenue PY",
+          "type": "semantic_model.measure",
+          "is_selected": true
+        },
+        {
+          "display_name": "Revenue Status",
+          "type": "semantic_model.measure",
+          "is_selected": true
+        },
+        {
+          "display_name": "Revenue TD",
+          "type": "semantic_model.measure",
+          "is_selected": true
+        },
+        {
+          "display_name": "Revenue Target",
+          "type": "semantic_model.measure",
+          "is_selected": true
+        },
+        {
+          "display_name": "Revenue at Risk TD",
+          "type": "semantic_model.measure",
+          "is_selected": true
+        },
+        {
+          "display_name": "Top 10 Share %",
+          "type": "semantic_model.measure",
+          "is_selected": true
+        },
+        {
+          "display_name": "Volume Effect",
+          "type": "semantic_model.measure",
+          "is_selected": true
+        },
+        {
+          "display_name": "Volume PY",
+          "type": "semantic_model.measure",
+          "is_selected": true
+        },
+        {
+          "display_name": "Volume TD",
+          "type": "semantic_model.measure",
+          "is_selected": true
+        }
+      ]
+    },
+    {
+      "display_name": "Calendar",
+      "type": "semantic_model.table",
+      "is_selected": true,
+      "children": [
+        {
+          "display_name": "Date",
+          "type": "semantic_model.column",
+          "is_selected": true
+        },
+        {
+          "display_name": "Date Key",
+          "type": "semantic_model.column",
+          "is_selected": true
+        },
+        {
+          "display_name": "Internal Id",
+          "type": "semantic_model.column",
+          "is_selected": true
+        },
+        {
+          "display_name": "Month",
+          "type": "semantic_model.column",
+          "is_selected": true
+        },
+        {
+          "display_name": "Month Key",
+          "type": "semantic_model.column",
+          "is_selected": true
+        },
+        {
+          "display_name": "Year",
+          "type": "semantic_model.column",
+          "is_selected": true
+        },
+        {
+          "display_name": "Year Key",
+          "type": "semantic_model.column",
+          "is_selected": true
+        }
+      ]
+    },
+    {
+      "display_name": "Customer",
+      "type": "semantic_model.table",
+      "is_selected": true,
+      "children": [
+        {
+          "display_name": "Country",
+          "type": "semantic_model.column",
+          "is_selected": true
+        },
+        {
+          "display_name": "Country Key",
+          "type": "semantic_model.column",
+          "is_selected": true
+        },
+        {
+          "display_name": "CountryName",
+          "type": "semantic_model.column",
+          "is_selected": true
+        },
+        {
+          "display_name": "CountryName Key",
+          "type": "semantic_model.column",
+          "is_selected": true
+        },
+        {
+          "display_name": "CustomerName",
+          "type": "semantic_model.column",
+          "is_selected": true
+        },
+        {
+          "display_name": "CustomerName Key",
+          "type": "semantic_model.column",
+          "is_selected": true
+        },
+        {
+          "display_name": "Internal Id",
+          "type": "semantic_model.column",
+          "is_selected": true
+        },
+        {
+          "display_name": "SalesRegion",
+          "type": "semantic_model.column",
+          "is_selected": true
+        },
+        {
+          "display_name": "SalesRegion Key",
+          "type": "semantic_model.column",
+          "is_selected": true
+        }
+      ]
+    },
+    {
+      "display_name": "OrderLines",
+      "type": "semantic_model.table",
+      "is_selected": true,
+      "children": [
+        {
+          "display_name": "Internal Id",
+          "type": "semantic_model.column",
+          "is_selected": true
+        },
+        {
+          "display_name": "OrderStatus",
+          "type": "semantic_model.column",
+          "is_selected": true
+        },
+        {
+          "display_name": "OrderStatus Key",
+          "type": "semantic_model.column",
+          "is_selected": true
+        }
+      ]
+    },
+    {
+      "display_name": "OrderType",
+      "type": "semantic_model.table",
+      "is_selected": true,
+      "children": [
+        {
+          "display_name": "Internal Id",
+          "type": "semantic_model.column",
+          "is_selected": true
+        },
+        {
+          "display_name": "OrderType",
+          "type": "semantic_model.column",
+          "is_selected": true
+        },
+        {
+          "display_name": "OrderType Key",
+          "type": "semantic_model.column",
+          "is_selected": true
+        },
+        {
+          "display_name": "OrderTypeName",
+          "type": "semantic_model.column",
+          "is_selected": true
+        },
+        {
+          "display_name": "OrderTypeName Key",
+          "type": "semantic_model.column",
+          "is_selected": true
+        }
+      ]
+    },
+    {
+      "display_name": "Product",
+      "type": "semantic_model.table",
+      "is_selected": true,
+      "children": [
+        {
+          "display_name": "Internal Id",
+          "type": "semantic_model.column",
+          "is_selected": true
+        },
+        {
+          "display_name": "ProductCategory",
+          "type": "semantic_model.column",
+          "is_selected": true
+        },
+        {
+          "display_name": "ProductCategory Key",
+          "type": "semantic_model.column",
+          "is_selected": true
+        },
+        {
+          "display_name": "ProductGroup",
+          "type": "semantic_model.column",
+          "is_selected": true
+        },
+        {
+          "display_name": "ProductGroup Key",
+          "type": "semantic_model.column",
+          "is_selected": true
+        },
+        {
+          "display_name": "ProductGroupLabel",
+          "type": "semantic_model.column",
+          "is_selected": true
+        },
+        {
+          "display_name": "ProductGroupLabel Key",
+          "type": "semantic_model.column",
+          "is_selected": true
+        },
+        {
+          "display_name": "ProductName",
+          "type": "semantic_model.column",
+          "is_selected": true
+        },
+        {
+          "display_name": "ProductName Key",
+          "type": "semantic_model.column",
+          "is_selected": true
+        }
+      ]
+    },
+    {
+      "display_name": "Salesperson",
+      "type": "semantic_model.table",
+      "is_selected": true,
+      "children": [
+        {
+          "display_name": "Internal Id",
+          "type": "semantic_model.column",
+          "is_selected": true
+        },
+        {
+          "display_name": "Salesperson",
+          "type": "semantic_model.column",
+          "is_selected": true
+        },
+        {
+          "display_name": "Salesperson Key",
+          "type": "semantic_model.column",
+          "is_selected": true
+        }
+      ]
+    },
+    {
+      "display_name": "Warehouse",
+      "type": "semantic_model.table",
+      "is_selected": true,
+      "children": [
+        {
+          "display_name": "Internal Id",
+          "type": "semantic_model.column",
+          "is_selected": true
+        },
+        {
+          "display_name": "WarehouseLabel",
+          "type": "semantic_model.column",
+          "is_selected": true
+        },
+        {
+          "display_name": "WarehouseLabel Key",
+          "type": "semantic_model.column",
+          "is_selected": true
+        },
+        {
+          "display_name": "WarehouseName",
+          "type": "semantic_model.column",
+          "is_selected": true
+        },
+        {
+          "display_name": "WarehouseName Key",
+          "type": "semantic_model.column",
+          "is_selected": true
+        }
+      ]
+    },
+    {
+      "display_name": "Unused Staging",
+      "type": "semantic_model.table",
+      "is_selected": true,
+      "children": [
+        {
+          "display_name": "Raw Code",
+          "type": "semantic_model.column",
+          "is_selected": true
+        }
+      ]
+    }
+  ]
+}

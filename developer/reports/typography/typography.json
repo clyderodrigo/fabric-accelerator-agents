@@ -1,0 +1,143 @@
+{
+  "_doc": "Typography standard (see typography.md). size in pt at the 1280x720 page size; font_scale multiplies it for other page sizes. perPage: one size per role per page; perReport: one size per role per report (status pills). minSize: floor when shrinking to fit.",
+  "perReport": [
+    "status pill"
+  ],
+  "minSize": {
+    "default": 9.0,
+    "slicer header": 9.5,
+    "industry badge": 8.0
+  },
+  "roles": {
+    "page title": {
+      "font": "Segoe UI Semibold",
+      "size": 20.0,
+      "colour": "asDesigned"
+    },
+    "page subtitle": {
+      "font": "Segoe UI",
+      "size": 10.0,
+      "colour": "asDesigned"
+    },
+    "section heading": {
+      "font": "Segoe UI Semibold",
+      "size": 14.0,
+      "colour": "#113F79"
+    },
+    "card/tile title": {
+      "font": "Segoe UI Semibold",
+      "size": 12.0,
+      "colour": "#113F79"
+    },
+    "chart title": {
+      "font": "Segoe UI Semibold",
+      "size": 12.0,
+      "colour": "#113F79"
+    },
+    "card value": {
+      "font": "Segoe UI Semibold",
+      "size": 22.0,
+      "colour": "#113F79"
+    },
+    "card label": {
+      "font": "Segoe UI",
+      "size": 10.0,
+      "colour": "#5A5F73"
+    },
+    "caption": {
+      "font": "Segoe UI",
+      "size": 10.0,
+      "colour": "#5A5F73"
+    },
+    "subtitle": {
+      "font": "Segoe UI",
+      "size": 10.0,
+      "colour": "#5A5F73"
+    },
+    "delta": {
+      "font": "Segoe UI Semibold",
+      "size": 10.5,
+      "colour": "asDesigned"
+    },
+    "delta caption": {
+      "font": "Segoe UI",
+      "size": 10.5,
+      "colour": "#5A5F73"
+    },
+    "status pill": {
+      "font": "Segoe UI Semibold",
+      "size": 10.0,
+      "colour": "asDesigned"
+    },
+    "industry badge": {
+      "font": "Segoe UI Semibold",
+      "size": 8.0,
+      "colour": "#113F79"
+    },
+    "axis": {
+      "font": "Segoe UI",
+      "size": 10.5,
+      "colour": "#5A5F73"
+    },
+    "data": {
+      "font": "Segoe UI",
+      "size": 10.5,
+      "colour": "asDesigned"
+    },
+    "legend": {
+      "font": "Segoe UI",
+      "size": 10.5,
+      "colour": "#1B1D2E"
+    },
+    "table header": {
+      "font": "Segoe UI Semibold",
+      "size": 10.5,
+      "colour": "#113F79"
+    },
+    "table body": {
+      "font": "Segoe UI",
+      "size": 10.5,
+      "colour": "#1B1D2E"
+    },
+    "slicer header": {
+      "font": "Segoe UI Semibold",
+      "size": 12.0,
+      "colour": "asDesigned"
+    },
+    "slicer items": {
+      "font": "Segoe UI",
+      "size": 10.5,
+      "colour": "asDesigned"
+    },
+    "insight text": {
+      "font": "Segoe UI",
+      "size": 11.0,
+      "colour": "#113F79"
+    },
+    "footnote": {
+      "font": "Segoe UI",
+      "size": 9.0,
+      "colour": "#5A5F73"
+    },
+    "navigator pill": {
+      "font": "Segoe UI Semibold",
+      "size": 12.0,
+      "colour": "#113F79"
+    },
+    "link": {
+      "font": "Segoe UI Semibold",
+      "size": 11.0,
+      "colour": "#113F79"
+    },
+    "scorecard tile title": {
+      "font": "Segoe UI Semibold",
+      "size": 11.0,
+      "colour": "#113F79"
+    },
+    "detail card value": {
+      "font": "Segoe UI Semibold",
+      "size": 19.5,
+      "colour": "#113F79"
+    }
+  }
+}

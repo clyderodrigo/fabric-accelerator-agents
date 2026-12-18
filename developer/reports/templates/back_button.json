@@ -1,0 +1,366 @@
+{
+ "_template": "back_button",
+ "_params": [
+  "link",
+  "size",
+  "text",
+  "tooltip"
+ ],
+ "name": "@@name@@",
+ "position": {
+  "x": "@@x@@",
+  "y": "@@y@@",
+  "z": "@@z@@",
+  "height": "@@h@@",
+  "width": "@@w@@",
+  "tabOrder": "@@z@@"
+ },
+ "visual": {
+  "visualType": "actionButton",
+  "objects": {
+   "text": [
+    {
+     "properties": {
+      "show": {
+       "expr": {
+        "Literal": {
+         "Value": "true"
+        }
+       }
+      }
+     }
+    },
+    {
+     "properties": {
+      "text": {
+       "expr": {
+        "Literal": {
+         "Value": "'@@text@@'"
+        }
+       }
+      },
+      "fontSize": {
+       "expr": {
+        "Literal": {
+         "Value": "@@size@@D"
+        }
+       }
+      },
+      "fontColor": {
+       "solid": {
+        "color": {
+         "expr": {
+          "Literal": {
+           "Value": "'#113F79'"
+          }
+         }
+        }
+       }
+      },
+      "horizontalAlignment": {
+       "expr": {
+        "Literal": {
+         "Value": "'center'"
+        }
+       }
+      },
+      "bold": {
+       "expr": {
+        "Literal": {
+         "Value": "false"
+        }
+       }
+      },
+      "fontFamily": {
+       "expr": {
+        "Literal": {
+         "Value": "'''Segoe UI Semibold'', wf_segoe-ui_semibold, helvetica, arial, sans-serif'"
+        }
+       }
+      }
+     },
+     "selector": {
+      "id": "default"
+     }
+    },
+    {
+     "properties": {
+      "fontColor": {
+       "solid": {
+        "color": {
+         "expr": {
+          "Literal": {
+           "Value": "'#113F79'"
+          }
+         }
+        }
+       }
+      }
+     },
+     "selector": {
+      "id": "hover"
+     }
+    }
+   ],
+   "icon": [
+    {
+     "properties": {
+      "show": {
+       "expr": {
+        "Literal": {
+         "Value": "false"
+        }
+       }
+      }
+     }
+    }
+   ],
+   "fill": [
+    {
+     "properties": {
+      "show": {
+       "expr": {
+        "Literal": {
+         "Value": "true"
+        }
+       }
+      }
+     }
+    },
+    {
+     "properties": {
+      "fillColor": {
+       "solid": {
+        "color": {
+         "expr": {
+          "Literal": {
+           "Value": "'#FFFFFF'"
+          }
+         }
+        }
+       }
+      },
+      "transparency": {
+       "expr": {
+        "Literal": {
+         "Value": "35D"
+        }
+       }
+      }
+     },
+     "selector": {
+      "id": "default"
+     }
+    },
+    {
+     "properties": {
+      "fillColor": {
+       "solid": {
+        "color": {
+         "expr": {
+          "Literal": {
+           "Value": "'#CBD5E1'"
+          }
+         }
+        }
+       }
+      },
+      "transparency": {
+       "expr": {
+        "Literal": {
+         "Value": "0D"
+        }
+       }
+      }
+     },
+     "selector": {
+      "id": "hover"
+     }
+    }
+   ],
+   "outline": [
+    {
+     "properties": {
+      "show": {
+       "expr": {
+        "Literal": {
+         "Value": "false"
+        }
+       }
+      }
+     }
+    }
+   ],
+   "shape": [
+    {
+     "properties": {
+      "tileShape": {
+       "expr": {
+        "Literal": {
+         "Value": "'rectangleRounded'"
+        }
+       }
+      },
+      "roundEdge": {
+       "expr": {
+        "Literal": {
+         "Value": "8L"
+        }
+       }
+      }
+     }
+    },
+    {
+     "properties": {
+      "tileShape": {
+       "expr": {
+        "Literal": {
+         "Value": "'rectangleRounded'"
+        }
+       }
+      }
+     },
+     "selector": {
+      "id": "default"
+     }
+    }
+   ]
+  },
+  "visualContainerObjects": {
+   "background": [
+    {
+     "properties": {
+      "show": {
+       "expr": {
+        "Literal": {
+         "Value": "false"
+        }
+       }
+      }
+     }
+    }
+   ],
+   "border": [
+    {
+     "properties": {
+      "show": {
+       "expr": {
+        "Literal": {
+         "Value": "false"
+        }
+       }
+      }
+     }
+    }
+   ],
+   "padding": [
+    {
+     "properties": {
+      "top": {
+       "expr": {
+        "Literal": {
+         "Value": "0D"
+        }
+       }
+      },
+      "bottom": {
+       "expr": {
+        "Literal": {
+         "Value": "0D"
+        }
+       }
+      },
+      "left": {
+       "expr": {
+        "Literal": {
+         "Value": "0D"
+        }
+       }
+      },
+      "right": {
+       "expr": {
+        "Literal": {
+         "Value": "0D"
+        }
+       }
+      }
+     }
+    }
+   ],
+   "visualHeader": [
+    {
+     "properties": {
+      "show": {
+       "expr": {
+        "Literal": {
+         "Value": "false"
+        }
+       }
+      }
+     }
+    }
+   ],
+   "title": [
+    {
+     "properties": {
+      "show": {
+       "expr": {
+        "Literal": {
+         "Value": "false"
+        }
+       }
+      }
+     }
+    }
+   ],
+   "visualLink": [
+    {
+     "properties": {
+      "show": {
+       "expr": {
+        "Literal": {
+         "Value": "true"
+        }
+       }
+      },
+      "type": {
+       "expr": {
+        "Literal": {
+         "Value": "'PageNavigation'"
+        }
+       }
+      },
+      "navigationSection": {
+       "expr": {
+        "Literal": {
+         "Value": "'@@link@@'"
+        }
+       }
+      },
+      "tooltip": {
+       "expr": {
+        "Literal": {
+         "Value": "'@@tooltip@@'"
+        }
+       }
+      }
+     }
+    }
+   ],
+   "general": [
+    {
+     "properties": {
+      "altText": {
+       "expr": {
+        "Literal": {
+         "Value": "'@@tooltip@@'"
+        }
+       }
+      }
+     }
+    }
+   ]
+  },
+  "drillFilterOtherVisuals": true
+ }
+}

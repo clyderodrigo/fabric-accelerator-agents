@@ -1,0 +1,55 @@
+== report: Sales and Customer Hybrid
+  [report] OK    custom theme registered: AcceleratorGlass.json
+  [report] OK    13 measure bindings exist in the model
+  [report] OK    no truncation or clipping risk in 131 text items (width and height at the rendered size)
+  [report] OK    0 sparkline(s) >= 45px, 3 table(s) fit their width, no auto subtitle on 15 chart/table visual(s)
+  [report] OK    KPI coverage: all 13 catalogue KPIs are on the overview
+  [report] OK    powerbi-report-author validate: succeededWithWarnings, 0 error(s), 13 warning(s)
+  [typography] OK    131 text items: every role within standard, one size per role per page
+  [typography] INFO  could not take the standard: card value '-€9,999.9M' on 'overview' uses 21.5pt (standard 22.0pt)
+  [typography] INFO  could not take the standard: card/tile title 'Revenue TD' on 'detail:Grow:Q1' uses 10.5pt (standard 12.0pt)
+  [typography] INFO  could not take the standard: detail card value '-€9,999.9M' on 'detail:Grow:Q1' uses 18.0pt (standard 19.5pt)
+  [bindings] OK    navigator on all 4 visible pages, all 1280x720; bindings: 12 charts (category axis, data labels, category + measure bound), 3 tables (columns + measures), 41 cards (measure bound)
+  [bindings] OK    no share/concentration KPI is broken down by a non-calendar dimension
+== report: Sales and Customer Performance
+  [report] OK    custom theme registered: AcceleratorGlass.json
+  [report] OK    13 measure bindings exist in the model
+  [report] OK    no truncation or clipping risk in 75 text items (width and height at the rendered size)
+  [report] OK    0 sparkline(s) >= 45px, 3 table(s) fit their width, no auto subtitle on 15 chart/table visual(s)
+  [report] OK    powerbi-report-author validate: succeededWithWarnings, 0 error(s), 8 warning(s)
+  [typography] OK    75 text items: every role within standard, one size per role per page
+  [typography] INFO  could not take the standard: card/tile title 'Revenue TD' on 'detail:Grow:Q1' uses 10.5pt (standard 12.0pt)
+  [typography] INFO  could not take the standard: detail card value '-€9,999.9M' on 'detail:Grow:Q1' uses 18.0pt (standard 19.5pt)
+  [bindings] OK    navigator on all 3 visible pages, all 1280x720; bindings: 12 charts (category axis, data labels, category + measure bound), 3 tables (columns + measures), 21 cards (measure bound)
+  [bindings] OK    no share/concentration KPI is broken down by a non-calendar dimension
+== report: Sales and Customer Scorecard
+  [report] OK    custom theme registered: AcceleratorGlass.json
+  [report] OK    14 measure bindings exist in the model
+  [report] OK    no truncation or clipping risk in 47 text items (width and height at the rendered size)
+  [report] OK    6 sparkline(s) >= 45px, 0 table(s) fit their width, no auto subtitle on 5 chart/table visual(s)
+  [report] OK    KPI coverage: all 13 catalogue KPIs are on the scorecard
+  [report] OK    powerbi-report-author validate: succeededWithWarnings, 0 error(s), 7 warning(s)
+  [typography] OK    47 text items: every role within standard, one size per role per page
+  [typography] INFO  could not take the standard: scorecard tile title 'Revenue TD' on 'scorecard1' uses 10.5pt (standard 11.0pt)
+  [typography] INFO  could not take the standard: card value '-€9,999.9M' on 'scorecard1' uses 18.0pt (standard 22.0pt)
+  [bindings] OK    navigator on all 1 visible pages, all 1280x720; bindings: 11 charts (category axis, data labels, category + measure bound), 0 tables (columns + measures), 23 cards (measure bound)
+  [bindings] OK    no share/concentration KPI is broken down by a non-calendar dimension
+== report: Sales and Customer Scorecard x Performance
+  [report] OK    custom theme registered: AcceleratorGlass.json
+  [report] OK    16 measure bindings exist in the model
+  [report] OK    no truncation or clipping risk in 131 text items (width and height at the rendered size)
+  [report] OK    10 sparkline(s) >= 45px, 3 table(s) fit their width, no auto subtitle on 15 chart/table visual(s)
+  [report] OK    KPI coverage: all 13 catalogue KPIs are on the scorecard
+  [report] OK    powerbi-report-author validate: succeededWithWarnings, 0 error(s), 13 warning(s)
+  [typography] OK    131 text items: every role within standard, one size per role per page
+  [typography] INFO  could not take the standard: scorecard tile title 'Revenue TD' on 'scorecard1' uses 10.5pt (standard 11.0pt)
+  [typography] INFO  could not take the standard: card value '-€9,999.9M' on 'scorecard1' uses 18.0pt (standard 22.0pt)
+  [typography] INFO  could not take the standard: card/tile title 'Revenue TD' on 'detail:Grow:Q1' uses 10.5pt (standard 12.0pt)
+  [typography] INFO  could not take the standard: detail card value '-€9,999.9M' on 'detail:Grow:Q1' uses 18.0pt (standard 19.5pt)
+  [bindings] OK    navigator on all 4 visible pages, all 1280x720; bindings: 22 charts (category axis, data labels, category + measure bound), 3 tables (columns + measures), 44 cards (measure bound)
+  [bindings] OK    no share/concentration KPI is broken down by a non-calendar dimension
+== agent: instructions.md
+  [agent] OK    9535 characters (< 10000)
+  [agent] OK    sections, ANSWER STYLE, questions, glossary and model names checked
+
+TOTAL: 0 error(s)

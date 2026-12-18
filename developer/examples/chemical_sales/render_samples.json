@@ -1,0 +1,80 @@
+{
+ "_doc": "Illustrative values for the layout mock only (synthetic example data, not read from any model). Status, vs PY text and vs PY colour are computed from 'numbers' by the same rule as the generated DAX.",
+ "measures": {
+  "Revenue TD": "€1,868.3M",
+  "Volume TD": "783.3K t",
+  "Avg Price TD": "€2,385.3/t",
+  "Price Effect": "€138.1M",
+  "Volume Effect": "€87.2M",
+  "Orders TD": "41,206",
+  "OTIF %": "58.9%",
+  "On-time %": "71.3%",
+  "In-full %": "82.6%",
+  "Top 10 Share %": "38.4%",
+  "Contribution to Growth %": "61.2%",
+  "Revenue at Risk TD": "€212.6M",
+  "Average Days Late": "6.4",
+  "Open Order Backlog": "€96.4M"
+ },
+ "numbers": {
+  "Revenue TD": {
+   "value": 1868.3,
+   "target": 1853.5,
+   "py": 1643.2
+  },
+  "Volume TD": {
+   "value": 783.254,
+   "target": 743.2,
+   "py": 752.4
+  },
+  "Avg Price TD": {
+   "value": 2385.3,
+   "py": 2321.0
+  },
+  "Price Effect": {
+   "value": 138.1,
+   "py": 121.7
+  },
+  "Volume Effect": {
+   "value": 87.2,
+   "py": 95.6
+  },
+  "Orders TD": {
+   "value": 41206,
+   "py": 39880
+  },
+  "Top 10 Share %": {
+   "value": 38.4,
+   "py": 36.9
+  },
+  "Contribution to Growth %": {
+   "value": 61.2,
+   "py": 58.7
+  },
+  "Revenue at Risk TD": {
+   "value": 212.6,
+   "py": 240.1
+  },
+  "OTIF %": {
+   "value": 58.95,
+   "target": 95.0,
+   "py": 61.2
+  },
+  "On-time %": {
+   "value": 71.3,
+   "py": 71.3
+  },
+  "In-full %": {
+   "value": 82.6,
+   "py": 79.4
+  },
+  "Average Days Late": {
+   "value": 6.4,
+   "py": 5.8
+  },
+  "Open Order Backlog": {
+   "value": 96.4,
+   "py": 88.9
+  }
+ }
+}

@@ -1,0 +1,44 @@
+{
+ "_template": "title",
+ "_params": [
+  "color",
+  "font",
+  "size",
+  "text"
+ ],
+ "name": "@@name@@",
+ "position": {
+  "x": "@@x@@",
+  "y": "@@y@@",
+  "z": "@@z@@",
+  "height": "@@h@@",
+  "width": "@@w@@",
+  "tabOrder": "@@z@@"
+ },
+ "visual": {
+  "visualType": "textbox",
+  "objects": {
+   "general": [
+    {
+     "properties": {
+      "paragraphs": [
+       {
+        "textRuns": [
+         {
+          "value": "@@text@@",
+          "textStyle": {
+           "fontFamily": "@@font@@",
+           "fontSize": "@@size@@pt",
+           "color": "@@color@@"
+          }
+         }
+        ]
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "drillFilterOtherVisuals": true
+ }
+}

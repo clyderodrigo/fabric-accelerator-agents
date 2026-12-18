@@ -1,0 +1,361 @@
+W_, H_ = 1280, 720
+NAV_Y, NAV_H, NAV_RESERVE = 676, 36, 52     # bottom navigator band; pages that carry a navigator keep it free
+TH, GAPX, GAPY = 134, 12, 6                 # scorecard tile height and gaps
+
+
+def delta_card(ctx, page, seed, k, x, y, w, h, size, fs=1.0):
+    """The 'vs PY' line. Its colour comes from '<KPI> vs PY Dir' (Better / Worse / Flat = PY direction + betterWhen) and never from the status."""
+    f, _, _ = role("delta")
+    page.card(seed, ctx.M, k["vs_label"], x, y, w, h, size, MUTED, f, "left", role="delta",
+              color_by=(k["vs_dir"], ctx.cfg["deltaColours"]) if k["vs_dir"] else None, conv_text="▲ +99.9% vs PY", fs=fs)
+    if not k["vs_dir"]:
+        ctx.warn(f"'{k['name']} vs PY Dir' is not in the model: the vs PY line stays neutral grey (run model_addons)")
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Scorecard (1280x720): one flat grid of fixed-width glass tiles, 5 columns, wraps to the next row; the stage is an eyebrow on each tile
+# ---------------------------------------------------------------------------------------------------------------
+def tile_geometry(ctx):
+    cols = int(ctx.cfg["tileColumns"])
+    tw = int((1232 - (cols - 1) * GAPX) / cols)
+    return cols, tw, TH
+
+
+def layout_scorecard(ctx, nav=False):
+    """[[kpi names per page]]; KPIs in catalogue order (stage by stage), filled row by row; rows per page limited by the free height."""
+    cols, tw, th = tile_geometry(ctx)
+    names = [n for ks in C.stage_kpis(ctx.cat).values() for n in ks]
+    limit = 696 - (NAV_RESERVE if nav else 0)
+    rows_cap = max(1, int((limit - 84 + GAPY) // (th + GAPY)))
+    per = cols * rows_cap
+    return [names[i:i + per] for i in range(0, len(names), per)] or [[]]
+
+
+def sc_tile(ctx, R, page, k, x, y, tw, th, sizes):
+    M, st = ctx.M, ctx.cfg["statusColours"]
+    fmt = F.format_string(k)
+    page.backdrop(f"bd:{k['name']}", x, y, tw, th, "#8CC3F2" if k["industry"] else "#FFFFFF", 50 if k["industry"] else 70)
+    cf, cs, ccol = role("caption")
+    page.textbox(f"eb:{k['name']}", k["stage"] or "", x + 10, y + 3, tw - 20, 18, cs, ccol, cf, role="caption")
+    tfont, _, tcol = role("scorecard tile title")
+    page.textbox(f"t:{k['name']}", k["name"], x + 10, y + 20, tw - 20, 18, sizes["title"], tcol, tfont, role="scorecard tile title")
+    vfont, _, vcol = role("card value")
+    if k["value"]:
+        page.card(f"v:{k['name']}", M, k["value"], x + 10, y + 38, tw - 20, 32, sizes["value"], vcol, vfont, "left", fmt=fmt,
+                  role="card value", conv_text=F.worst_case_text(k))
+    else:
+        page.textbox(f"nv:{k['name']}", "value measure missing", x + 10, y + 42, tw - 20, 20, 10, MUTED, FONT, role="caption")
+    d_font, d_size, _ = role("delta")
+    ry = y + 72
+    if k["status"]:
+        pf, ps, _ = role("status pill")
+        page.card(f"p:{k['name']}", M, k["status"], x + 10, ry, 80, 18, ps, "#FFFFFF", pf, "center", role="status pill",
+                  fill=(k["status"], st), conv_text="Off track")
+        dx = x + 98
+    else:
+        page.edge(f"e:{k['name']}", x + 10, y, tw - 20, 2)
+        dx = x + 10
+    if k["vs_label"]:
+        delta_card(ctx, page, f"d:{k['name']}", k, dx, ry, x + tw - 10 - dx, 18, d_size)
+    elif k["py"]:
+        page.textbox(f"pl:{k['name']}", "PY", dx, ry, 26, 18, cs, ccol, cf, role="caption")
+        page.card(f"pv:{k['name']}", M, k["py"], dx + 28, ry, x + tw - 10 - dx - 28, 18, 10.5, INK, FONT, "left", fmt=fmt, role="data")
+    else:
+        page.textbox(f"np:{k['name']}", "no PY", dx, ry, 60, 18, cs, ccol, cf, role="caption")
+    lf, ls, lcol = role("card label")
+    badge_w = int(F.text_w(f"⬢ {ctx.badge}", 8, True)) + 14 if k["industry"] else 0
+    badge_on_title = False
+    ty = y + 92
+    if k["target"]:
+        label = "Target ◆" if k["assumed"] else "Target"
+        lw = int(F.text_w(label, ls)) + 6
+        need = F.text_w(F.worst_case_text(k).lstrip("-"), 10.5) + 4
+        room = tw - 20 - lw - 2 - (badge_w + 4 if k["industry"] else 0)
+        if k["industry"] and room < need:
+            if F.text_w(k["name"], sizes["title"], True) + badge_w + 8 <= tw - 20:
+                badge_on_title = True
+            else:
+                ctx.warn(f"tile '{k['name']}': no room for the industry badge next to the target or the title; the blue fill still marks it")
+                badge_w = 0
+            room = tw - 20 - lw - 2
+        page.textbox(f"tl:{k['name']}", label, x + 10, ty, lw, 16, ls, lcol, lf, role="card label")
+        page.card(f"tv:{k['name']}", M, k["target"], x + 10 + lw + 2, ty, room, 16, 10.5, INK, FONT, "left",
+                  fmt=fmt, role="data", conv_text=F.worst_case_text(k).lstrip("-"))
+    else:
+        page.textbox(f"nt:{k['name']}", "no target", x + 10, ty, 90, 16, cs, ccol, cf, role="caption")
+    if k["industry"] and badge_w:
+        bf, bs, bcol = role("industry badge")
+        by = y + 20 if badge_on_title else ty + 2
+        page.textbox(f"b:{k['name']}", f"⬢ {ctx.badge}", x + tw - 10 - badge_w, by, badge_w, 14, bs, bcol, bf, "center",
+                     role="industry badge", bg=("#FFFFFF", 25))
+    if k["trend"]:
+        page.spark(f"s:{k['name']}", M, k["trend"], ctx.cal, x + 10, y + 110, tw - 20, max(22, th - 112))
+
+
+def scorecard_pages(ctx, R, notes_obj=None, title=None, key="scorecard", nav=False):
+    cols, tw, th = tile_geometry(ctx)
+    out = []
+    plan = layout_scorecard(ctx, nav)
+    for pi, names in enumerate(plan, 1):
+        name = f"{title or ctx.cat['process'] + ' Scorecard'}" + (f" {pi}" if len(plan) > 1 else "")
+        page = R.page(f"{key}{pi}", name, w=W_, h=H_)
+        page.nav_label, page.nav_kind = ("Scorecard" if len(plan) == 1 else f"Scorecard {pi}"), "scorecard"
+        header(ctx, R, page, name)
+        inner = tw - 20
+        sizes = {"title": common_size(ctx, names, inner, 11, 10.5, True, f"{name} tile title"),
+                 "value": common_size(ctx, [F.worst_case_text(ctx.info[n]) for n in names], inner, 22, 16, True, f"{name} card value")}
+        rows_n = math.ceil(len(names) / cols)
+        limit = 696 - (NAV_RESERVE if nav else 0)
+        thp = int(max(th, min(176, (limit - 84 - (rows_n - 1) * GAPY) / max(1, rows_n))))   # few rows: taller tiles (bigger sparkline), same width
+        for i, n in enumerate(names):
+            sc_tile(ctx, R, page, ctx.info[n], 24 + (i % cols) * (tw + GAPX), 84 + (i // cols) * (thp + GAPY), tw, thp, sizes)
+        footnote(ctx, R, page, 700 - (NAV_RESERVE if nav else 0), 1280, notes_page_obj=notes_obj)
+        out.append(page)
+    return out
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Performance / detail pages (any canvas)
+# ---------------------------------------------------------------------------------------------------------------
+def is_cal(ctx, dim, attr):
+    return dim == ctx.cal["table"] or dim == "Calendar" or (attr in C.CALENDAR_ATTRS and dim in ("Calendar", "Date"))
+
+
+def page_topic(q, ctx):
+    return q["kpis"][0] if q.get("kpis") else q["text"][:28]
+
+
+def chart_plan(ctx, kp, dims):
+    """Visual choice by KPI type (rule enforced by checks/check_report.py):
+    - share / concentration KPIs (kpiType share, or a name like 'Top 10 Share %') are shown as a TREND over the month. They are never broken
+      down by a dimension they are computed over (a 'Top 10 share' by Customer says nothing); the dimension breakdown is drawn for the
+      question's value KPIs (top-15 bar) instead.
+    - value and rate KPIs get a top-15 bar per non-calendar cut-by and a trend per calendar cut-by.
+    Returns [(kind, kpi info, category table, category column, label)], at most 4."""
+    cal = ctx.cal
+    plan, seen = [], set()
+
+    def add(kind, k, tbl, col, label):
+        key = (kind, k["name"], tbl, col)
+        if key not in seen:
+            seen.add(key); plan.append((kind, k, tbl, col, label))
+
+    vals = [k for k in kp if k["value"]]
+    others = [k for k in vals if k["kind"] != "share"]
+    for k in vals:
+        if k["kind"] == "share":
+            add("line", k, cal["table"], cal["month"], "Month")
+    j = 0
+    for dim, attr in dims:
+        if is_cal(ctx, dim, attr):
+            pool = vals
+            if pool:
+                col = cal["month"] if attr == "Month" else (attr if attr in C.CALENDAR_ATTRS else cal["month"])
+                add("line", pool[j % len(pool)], cal["table"], col, attr)
+        elif others:
+            tbl, col = C.bind_dimension(ctx.cat, dim, attr)
+            add("bar", others[j % len(others)], tbl, col, attr)
+        else:
+            ctx.warn(f"question cut-by {dim}.{attr}: only share/concentration KPIs on the page, so no breakdown is drawn (a share is not broken down by its own dimension)")
+        j += 1
+    return plan[:4]
+
+
+def detail_pages(ctx, R, W=1280, H=720, fs=1.0, nav_reserve=NAV_RESERVE, decorate=None, notes_obj=None):
+    s = W / 1280.0
+    M, cal, out = ctx.M, ctx.cal, []
+    used = set()
+    for stage in ctx.cat["stages"]:
+        for q in stage["questions"]:
+            disp = f"{stage['name']} - {page_topic(q, ctx)}"
+            if disp in used:
+                disp = f"{disp} ({q['id']})"
+            used.add(disp)
+            key = f"detail:{stage['name']}:{q['id']}"
+            page = R.page(key, disp, w=W, h=H)
+            page.stage = stage["name"]
+            page.nav_label, page.nav_kind = stage["name"], "detail"
+            dims = [(c["dimension"], c["attribute"]) for c in q.get("cutBy", [])]
+            non_cal = [d for d in dims if not is_cal(ctx, *d)]
+            seen, sl = set(), []
+            for d in non_cal:
+                if d not in seen and len(sl) < 2:
+                    seen.add(d); sl.append(d)
+            header(ctx, R, page, disp, slicers=sl, s=s, fs=fs)
+            kp = [ctx.info[k] for k in q.get("kpis", []) if k in ctx.info][:6]
+            m, g = 24 * s, 12 * s
+            ch, ky = 76 * s, 84 * s
+            cols_k = max(4, min(6, len(kp)))
+            while cols_k > 4 and any(F.fit_size(k["name"], (W - 2 * m - (cols_k - 1) * g) / cols_k - 20 * s, 12 * fs, 10.5 * fs, True) is None for k in kp):
+                cols_k -= 1
+            cw = (W - 2 * m - (cols_k - 1) * g) / cols_k
+            tsize = common_size(ctx, [k["name"] for k in kp], cw - 20 * s, 12 * fs, 10.5 * fs, True, f"{disp} tile title")
+            vsize = common_size(ctx, [F.worst_case_text(k) for k in kp], cw - 20 * s, 19.5 * fs, 16 * fs, True, f"{disp} card value")
+            for i, k in enumerate(kp):
+                x = m + i * (cw + g)
+                page.backdrop(f"kb{i}", x, ky, cw, ch, "#8CC3F2" if k["industry"] else "#FFFFFF", 50 if k["industry"] else 70)
+                f, _, col = role("card/tile title")
+                page.textbox(f"kt{i}", k["name"], x + 10 * s, ky + 4 * s, cw - 20 * s, 16 * s, tsize, col, f, role="card/tile title", fs=fs)
+                if k["value"]:
+                    vf, _, vc = role("detail card value")
+                    page.card(f"kv{i}", M, k["value"], x + 10 * s, ky + 20 * s, cw - 20 * s, 30 * s, vsize, vc, vf, "left", fmt=F.format_string(k),
+                              role="detail card value", conv_text=F.worst_case_text(k), fs=fs)
+                if k["status"]:
+                    pf, ps, _ = role("status pill", fs)
+                    page.card(f"kp{i}", M, k["status"], x + 10 * s, ky + 54 * s, 80 * s, 16 * s, ps, "#FFFFFF", pf, "center",
+                              role="status pill", fill=(k["status"], ctx.cfg["statusColours"]), conv_text="Off track", fs=fs)
+                else:
+                    page.edge(f"ke{i}", x + 10 * s, ky, cw - 20 * s, 2)
+            cy0 = ky + ch + 12 * s
+            bottom = H - nav_reserve - 40 * s
+            plan = chart_plan(ctx, kp, dims)
+            tbl_kpis = [k for k in kp if k["value"] and k["kind"] != "share"][:4]
+            tbl_h = 120 * s
+            have_table = bool(non_cal) and bool(tbl_kpis)
+            ch_bottom = bottom - (tbl_h + 12 * s if have_table else 0)
+            ncharts = len(plan)
+            rows_n = 1 if ncharts <= 2 else 2
+            cols_n = 1 if ncharts == 1 else 2
+            cell_w = (W - 2 * m - (cols_n - 1) * g) / cols_n
+            cell_h = (ch_bottom - cy0 - (rows_n - 1) * g) / max(1, rows_n)
+            for i, (kind_, k, tbl, col, label) in enumerate(plan):
+                x, y = m + (i % cols_n) * (cell_w + g), cy0 + (i // cols_n) * (cell_h + g)
+                title = f"{k['name']} by {label}" + (" (top 15)" if kind_ == "bar" else "")
+                page.chart(f"c{i}", kind_, tbl, col, M, k["value"], x, y, cell_w, cell_h, title, F.format_string(k))
+            if have_table:
+                dim, attr = non_cal[0]
+                cols = [("col", *C.bind_dimension(ctx.cat, dim, attr))] + [("m", M, k["value"], F.format_string(k)) for k in tbl_kpis]
+                page.table("tbl", cols, m, bottom - tbl_h, W - 2 * m, tbl_h, f"{attr} detail")
+            if len(page.visuals) < 8:
+                ctx.warn(f"page '{disp}' has {len(page.visuals)} visuals (his analyticsDepth asks for 8+ on average): the catalogue question has too few KPIs/cut-bys")
+            footnote(ctx, R, page, H - nav_reserve - 22 * s, W, s=s, fs=fs, notes_page_obj=notes_obj)
+            if decorate:
+                decorate(page, stage["name"])
+            out.append(page)
+    return out
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Hybrid (1280x720 overview + detail pages) and the bottom navigator (every page)
+# ---------------------------------------------------------------------------------------------------------------
+def stage_first_page_key(ctx, stage):
+    st = next(s for s in ctx.cat["stages"] if s["name"] == stage)
+    return f"detail:{stage}:{st['questions'][0]['id']}"
+
+
+def add_navigation(ctx, R, kind):
+    """Bottom navigator at y=676 on every visible page; a 'Back' button on detail pages of hybrid / combined. Runs after all pages exist."""
+    vis = [p for p in R.pages if not p.tooltip]
+    entries, back = [], None
+    if kind == "hybrid":
+        entries.append(("Overview", "overview")); back = ("‹ Back to overview", "overview")
+    elif kind == "combined":
+        first = next(p for p in vis if getattr(p, "nav_kind", "") == "scorecard")
+        entries.append(("Scorecard", first.key)); back = ("‹ Back to scorecard", first.key)
+    elif kind == "scorecard":
+        entries = [(p.nav_label, p.key) for p in vis]
+    if kind != "scorecard":
+        entries += [(st["name"], stage_first_page_key(ctx, st["name"])) for st in ctx.cat["stages"] if st["questions"]]
+    if len(vis) < 2:
+        return
+    back_w = 190
+    for p in vis:
+        has_back = bool(back) and getattr(p, "nav_kind", "") == "detail"
+        avail = 1232 - ((back_w + 8) if has_back else 0)
+        bw = min(180, int((avail - (len(entries) - 1) * 8) / len(entries)))
+        x = 24
+        size = common_size(ctx, [lb for lb, _ in entries], bw - 48, 12, 10.5, True, f"navigator on '{p.display}'")
+        for label, key in entries:
+            active = label == getattr(p, "nav_label", None)
+            p.button(f"nav:{label}", label, x, NAV_Y, bw, NAV_H, link=hid("page:" + key), fill="#2563EB" if active else "#E2E8F2",
+                     color="#FFFFFF" if active else NAVY, size=size, icon=icon_for(label, active))
+            x += bw + 8
+        if has_back:
+            p.button("back", back[0], 1280 - 24 - back_w, NAV_Y, back_w, NAV_H, link=hid("page:" + back[1]), fill="#FFFFFF", color="#1F4E8B", size=12)
+
+
+def hybrid_pages(ctx, R, notes_obj=None):
+    M = ctx.M
+    ov = R.page("overview", f"{ctx.cat['process']} Overview", w=W_, h=H_)
+    ov.nav_label, ov.nav_kind = "Overview", "overview"
+    header(ctx, R, ov, f"{ctx.cat['process']} Overview")
+    ov.bg_color = "#F3F6FB"
+    stages = [(st["name"], C.stage_kpis(ctx.cat)[st["name"]]) for st in ctx.cat["stages"] if st["questions"]]
+    n = len(stages)
+    gap, margin, top, bottom = 12, 24, 84, 590
+    pw = (W_ - 2 * margin - (n - 1) * gap) / n
+    avail = bottom - top
+    cap = max(1, int((avail - 36 + GAPY) // (72 + GAPY)))
+    all_names = [k for _, ks in stages for k in ks[:cap]]
+    tsize = common_size(ctx, all_names, pw - 20 - 20 - 84, 12, 10.5, True, "overview tile title")
+    vsize = common_size(ctx, [F.worst_case_text(ctx.info[k]) for k in all_names], pw - 20 - 20, 22, 16, True, "overview card value")
+    most = max(1, max(min(len(ks), cap) for _, ks in stages))
+    tile_h_ov = min(96, (avail - 36 - (most - 1) * GAPY) / most)      # one tile height on every panel
+    for si, (stage, names) in enumerate(stages):
+        px = margin + si * (pw + gap)
+        ov.backdrop(f"panel{si}", px, top, pw, avail, "#E8EEF5", 20, 14, shadow=False)
+        f, sz, col = role("section heading")
+        ov.textbox(f"ph{si}", stage, px + 12, top + 6, pw - 24, 24, sz, col, f, role="section heading")
+        if len(names) > cap:
+            ctx.warn(f"overview: stage '{stage}' has {len(names)} KPIs, only {cap} fit the panel; the rest stay on the detail pages")
+        shown = names[:cap]
+        th = tile_h_ov
+        for ki, kn in enumerate(shown):
+            k = ctx.info[kn]
+            x, y, w = px + 10, top + 34 + ki * (th + GAPY), pw - 20
+            ov.backdrop(f"tb{si}_{ki}", x, y, w, th, "#8CC3F2" if k["industry"] else "#FFFFFF", 50 if k["industry"] else 70, 10)
+            tf, _, tcol = role("card/tile title")
+            ov.textbox(f"tt{si}_{ki}", k["name"], x + 10, y + 3, w - 20 - 84, 18, tsize, tcol, tf, role="card/tile title")
+            if k["status"]:
+                pf, ps, _ = role("status pill")
+                ov.card(f"tp{si}_{ki}", M, k["status"], x + w - 10 - 80, y + 3, 80, 18, ps, "#FFFFFF", pf, "center", role="status pill",
+                        fill=(k["status"], ctx.cfg["statusColours"]), conv_text="Off track")
+            else:
+                ov.edge(f"te{si}_{ki}", x + 10, y, w - 20, 2)
+            if k["value"]:
+                vf, _, vc = role("card value")
+                ov.card(f"tv{si}_{ki}", M, k["value"], x + 10, y + 20, w - 20, 29, vsize, vc, vf, "left", fmt=F.format_string(k),
+                        role="card value", conv_text=F.worst_case_text(k))
+            cf, cs, ccol = role("caption")
+            bw_ = int(F.text_w(f"⬢ {ctx.badge}", 8, True)) + 14 if k["industry"] else 0
+            if k["vs_label"]:
+                delta_card(ctx, ov, f"td{si}_{ki}", k, x + 10, y + th - 21, w - 20 - bw_ - 4, 18, role("delta")[1])
+            else:
+                ov.textbox(f"tn{si}_{ki}", "No prior comparison", x + 10, y + th - 21, w - 20 - bw_ - 4, 18, cs, ccol, cf, role="caption")
+            if bw_:
+                bf, bs, bcol = role("industry badge")
+                ov.textbox(f"tg{si}_{ki}", f"⬢ {ctx.badge}", x + w - 10 - bw_, y + th - 21, bw_, 14, bs, bcol, bf, "center", role="industry badge", bg=("#FFFFFF", 25))
+        ov.button(f"open{si}", f"Open {stage} ›", px, bottom + 6, pw, 28, link=hid("page:" + stage_first_page_key(ctx, stage)),
+                  fill="#FFFFFF", color="#1F4E8B", size=12)
+    footnote(ctx, R, ov, NAV_Y - 26, 1280, notes_page_obj=notes_obj)
+    detail_pages(ctx, R, notes_obj=notes_obj)
+
+
+# ---------------------------------------------------------------------------------------------------------------
+def build(kind, cat, out_dir, model_measures=None, addons=None, cfg=None, repo=None, name=None):
+    cfg = cfg or CFG.report_cfg()
+    repo = repo or CFG.REPO
+    tmp = Path(tempfile.mkdtemp(prefix="devgen_"))
+    ctx = Ctx(cat, cfg, model_measures, addons, repo, tmp)
+    proc = cat["process"]
+    default_names = {"scorecard": f"{proc} Scorecard", "performance": f"{proc} Performance", "hybrid": f"{proc} Hybrid",
+                     "combined": f"{proc} Scorecard x Performance"}
+    rname = name or cfg.get("reportName") or default_names[kind]
+    R = Report(rname, cfg, repo, ctx.assets())
+    notes_obj = notes_page(ctx, R)
+    if kind == "hybrid":
+        hybrid_pages(ctx, R, notes_obj)
+    else:
+        if kind in ("scorecard", "combined"):
+            nav = kind == "combined" or len(layout_scorecard(ctx, False)) > 1
+            scorecard_pages(ctx, R, notes_obj, nav=nav)
+        if kind in ("performance", "combined"):
+            detail_pages(ctx, R, notes_obj=notes_obj)
+    add_navigation(ctx, R, kind)
+    # visible pages first, tooltip page last (pages.json handles the order)
+    path = R.write(out_dir)
+    meta = Path(str(path) + ".meta")
+    (meta / "settings.json").write_text(json.dumps({"calendarTable": ctx.cal["table"], "measuresTable": ctx.M}, indent=1), encoding="utf-8")
+    (meta / "warnings.json").write_text(json.dumps(ctx.warnings, indent=1, ensure_ascii=False), encoding="utf-8")
+    (meta / "resolved_kpis.json").write_text(json.dumps({k: {x: v for x, v in i.items() if x != "raw"} for k, i in ctx.info.items()}, indent=1, ensure_ascii=False), encoding="utf-8")
+    return path, ctx

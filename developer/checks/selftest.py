@@ -1,0 +1,321 @@
+"""Proves the checks fail when they should. Works on temp copies; nothing in the repo is modified.
+  python developer/checks/selftest.py
+"""
+import uuid
+import copy
+import json
+import shutil
+import sys
+import tempfile
+from pathlib import Path
+
+DEV = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(DEV))
+from common import catalogue as C, fmt as F  # noqa: E402
+from reports import build_report  # noqa: E402
+from agents import gen_instructions  # noqa: E402
+from checks import check_report, check_typography, check_agent, list_bindings  # noqa: E402
+from model_addons.gen_measures import status_word, vs_dir_word, vs_label_text, status_dax, dir_dax  # noqa: E402
+
+EX = DEV / "examples" / "chemical_sales"
+
+
+def errors(res):
+    return [m for l, m in res if l == "ERROR"]
+
+
+def main():
+    cat = C.load(EX / "catalogue.json")
+    mm = C.read_model_measures(EX / "model_measures.json")
+    tmp = Path(tempfile.mkdtemp(prefix="selftest_"))
+    results = []
+
+    def expect(name, errs, needle):
+        hit = any(needle in e for e in errs)
+        results.append((name, hit))
+        print(("PASS " if hit else "FAIL ") + name + ("" if hit else f"  (errors: {errs[:2]})"))
+
+    # status rule (favourable variance): Python reference + the generated DAX text
+    def eq(name, got, want):
+        ok = got == want
+        results.append((name, ok)); print(("PASS " if ok else "FAIL ") + name + ("" if ok else f"  (got {got!r}, want {want!r})"))
+    eq("status higher-is-better: 783.254 vs 743.2 (+5.4%) is On track", status_word(783.254, 743.2, False), "On track")
+    eq("status higher-is-better: exactly on target is On track", status_word(100, 100, False), "On track")
+    eq("status higher-is-better: -1% is Watch", status_word(99, 100, False), "Watch")
+    eq("status higher-is-better: -2% is Watch (band edge)", status_word(98, 100, False), "Watch")
+    eq("status higher-is-better: -2.1% is Off track", status_word(97.9, 100, False), "Off track")
+    eq("status higher-is-better: OTIF 58.95 vs 95 is Off track", status_word(58.95, 95.0, False), "Off track")
+    eq("status lower-is-better: 4.9 vs 5.0 (better) is On track", status_word(4.9, 5.0, True), "On track")
+    eq("status lower-is-better: 5.05 vs 5.0 (-1% favourable) is Watch", status_word(5.05, 5.0, True), "Watch")
+    eq("status lower-is-better: 5.2 vs 5.0 is Off track", status_word(5.2, 5.0, True), "Off track")
+    eq("status lower-is-better: much higher value must NOT be On track", status_word(783.254, 743.2, True), "Off track")
+    eq("status: blank value or zero target gives no status", (status_word(None, 5, False), status_word(5, 0, False)), (None, None))
+    hi, lo = status_dax("V", "T", False, 0.02), status_dax("V", "T", True, 0.02)
+    eq("status DAX higher: ( _v - _t ), On track >= 0, Watch >= -0.02", all(s in hi for s in ("( _v - _t )", "_f >= 0, \"On track\"", "_f >= -0.02, \"Watch\"")), True)
+    eq("status DAX lower: sign flipped ( _t - _v )", "( _t - _v )" in lo and "( _v - _t )" not in lo, True)
+    # vs PY direction: PY direction + betterWhen only
+    eq("vs PY dir higher-is-better, up = Better", vs_dir_word(10, 8, False), "Better")
+    eq("vs PY dir higher-is-better, down = Worse", vs_dir_word(6, 8, False), "Worse")
+    eq("vs PY dir lower-is-better, up = Worse", vs_dir_word(10, 8, True), "Worse")
+    eq("vs PY dir lower-is-better, down = Better", vs_dir_word(6, 8, True), "Better")
+    eq("vs PY dir unchanged = Flat", vs_dir_word(8, 8, True), "Flat")
+    eq("vs PY dir does not take a status argument", vs_dir_word.__code__.co_varnames[:3], ("v", "p", "lower"))
+    eq("vs PY DAX has no status measure", "Status" in dir_dax("A", "A PY", False), False)
+    # agent
+    good = gen_instructions.generate(cat, mm)["text"]
+    results.append(("clean agent", not errors(check_agent.check(good, cat, mm)))); print("PASS clean instructions" if results[-1][1] else "FAIL clean instructions")
+    expect("over 10,000 characters", errors(check_agent.check(good + "x" * 6000, cat, mm)), "must be fewer than")
+    two = copy.deepcopy(cat); two["stages"][0]["questions"].append({"id": "Q10", "text": "Another question?", "kpis": ["Revenue TD"], "cutBy": []})
+    t = good.replace("Q1 Is revenue", "Qx Is revenue") + "\nQ10 Another question? Use Revenue TD."
+    expect("Q1 missing but Q10 present (his substring check passes this)", errors(check_agent.check(t, two, mm)), "Q1")
+    expect("KPI missing from glossary", errors(check_agent.check(good.replace("OTIF %:", "OTIFX:"), cat, mm)), "OTIF %")
+    expect("ANSWER STYLE rule altered", errors(check_agent.check(good.replace("No preamble.", "Preamble ok."), cat, mm)), "ANSWER STYLE")
+    # report
+    out = tmp / "r"
+    (_, path, _), *_ = build_report.build_reports(cat, "scorecard", out, EX / "model_measures.json")
+    rj = path / "definition" / "report.json"
+    d = json.loads(rj.read_text(encoding="utf-8")); d["themeCollection"].pop("customTheme")
+    bad = tmp / "no_theme"; shutil.copytree(path, bad); shutil.copytree(str(path) + ".meta", str(bad) + ".meta")
+    (bad / "definition" / "report.json").write_text(json.dumps(d), encoding="utf-8")
+    expect("theme required", errors(check_report.check(bad, mm, cat)), "theme required")
+    roles = json.loads((Path(str(path) + ".meta") / "roles.json").read_text(encoding="utf-8"))
+    r2 = copy.deepcopy(roles); next(r for r in r2["roles"] if r["role"] == "card value")["text"] = "€99,999,999,999,999.9M"
+    bad2 = tmp / "trunc"; shutil.copytree(path, bad2); (tmp / "trunc.meta").mkdir(); (tmp / "trunc.meta" / "roles.json").write_text(json.dumps(r2), encoding="utf-8")
+    expect("truncation detected", errors(check_report.check(bad2, mm, cat)), "truncation risk")
+    r3 = copy.deepcopy(roles); [r for r in r3["roles"] if r["role"] == "card value"][0]["size"] = [r for r in r3["roles"] if r["role"] == "card value"][1]["size"] + 1
+    bad3 = tmp / "typo"; shutil.copytree(path, bad3); (tmp / "typo.meta").mkdir(); (tmp / "typo.meta" / "roles.json").write_text(json.dumps(r3), encoding="utf-8")
+    expect("two sizes of one role on one page", errors(check_typography.check(bad3)), "one size per role")
+    r4 = copy.deepcopy(roles); [r for r in r4["roles"] if r["role"] == "card value"][0]["size"] = 30
+    bad4 = tmp / "typo2"; shutil.copytree(path, bad4); (tmp / "typo2.meta").mkdir(); (tmp / "typo2.meta" / "roles.json").write_text(json.dumps(r4), encoding="utf-8")
+    expect("role above standard", errors(check_typography.check(bad4)), "above the standard")
+    # text fit at the RENDERED size: height (textbox scrollbar, clipped card) and width after the card's inner inset
+    r5 = copy.deepcopy(roles); next(r for r in r5["roles"] if r["role"] == "industry badge")["h"] = 12
+    bad5 = tmp / "clip"; shutil.copytree(path, bad5); (tmp / "clip.meta").mkdir(); (tmp / "clip.meta" / "roles.json").write_text(json.dumps(r5), encoding="utf-8")
+    expect("textbox shorter than its line is rejected", errors(check_report.check(bad5, mm, cat)), "clipping risk")
+    r6 = copy.deepcopy(roles); next(r for r in r6["roles"] if r["role"] == "status pill")["w"] = 60
+    bad6 = tmp / "pillw"; shutil.copytree(path, bad6); (tmp / "pillw.meta").mkdir(); (tmp / "pillw.meta" / "roles.json").write_text(json.dumps(r6), encoding="utf-8")
+    expect("pill narrower than 'Off track' at its size is rejected", errors(check_report.check(bad6, mm, cat)), "truncation risk")
+    from reports import builders as _b
+    eq("pill width fits 'Off track' + card inset at 10pt", _b.pill_w(10) - 14 >= F.text_w("Off track", 10, True), True)
+    expect("unknown measure bound", errors(check_report.check(path, {"Only This"}, cat)), "not in the model")
+    # autoPY is opt-in per KPI (default off) in both generators
+    from model_addons import gen_measures as _gm
+    c3 = json.loads(json.dumps(cat))
+    k3 = next(k for k in c3["kpis"] if f"{k['name']} PY" not in mm and not k.get("pyExpression") and not k.get("pyMeasure"))
+    eq("autoPY off by default: no PY measure emitted", f"{k3['name']} PY" in _gm.generate(c3, mm)["emitted"], False)
+    k3["autoPY"] = True
+    eq("autoPY true on the KPI emits the PY measure", f"{k3['name']} PY" in _gm.generate(c3, mm)["emitted"], True)
+    # generated PBIR rules: vs PY colour, share-KPI chart rule, navigator, page size
+    out2 = tmp / "r2"
+    from model_addons import gen_measures
+    emitted = sorted(gen_measures.generate(cat, mm)["emitted"])
+    man = tmp / "addons_manifest.json"; man.write_text(json.dumps({"emitted": emitted}), encoding="utf-8")
+    mm2 = tmp / "mm2.json"; mm2.write_text(json.dumps(sorted(set(mm) | set(emitted))), encoding="utf-8")
+    (_, hy, _), = build_report.build_reports(cat, "hybrid", out2, mm2, man)[:1]
+    clean = list_bindings.check(hy, cat)
+    eq("clean hybrid has no binding errors", errors(clean), [])
+    def mutate(src, tag, fn):
+        dst = tmp / tag; shutil.copytree(src, dst)
+        for vj in (dst / "definition" / "pages").glob("*/visuals/*/visual.json"):
+            d = json.loads(vj.read_text(encoding="utf-8"))
+            if fn(d, vj):
+                vj.write_text(json.dumps(d), encoding="utf-8")
+        return dst
+    def to_status(d, vj):
+        s = json.dumps(d)
+        if '"Property": "GC ' in s and "cardVisual" in s:
+            vj.write_text(s.replace('"Property": "GC ', '"Property": "GK '), encoding="utf-8"); return False
+    expect("vs PY colour driven by Status is rejected", errors(list_bindings.check(mutate(hy, "colour", to_status), cat)), "GC")
+    def share_by_dim(d, vj):
+        v = d["visual"]
+        if v["visualType"] == "clusteredBarChart":
+            y = v["query"]["queryState"]["Y"]["projections"][0]
+            y["field"]["Measure"]["Property"] = "Top 10 Share %"; y["queryRef"] = "x"; return True
+    expect("share KPI broken down by a dimension is rejected", errors(list_bindings.check(mutate(hy, "share", share_by_dim), cat)), "share/concentration")
+    def labels_off(d, vj):
+        v = d["visual"]
+        if v["visualType"] == "clusteredBarChart":
+            v["objects"]["labels"] = [{"properties": {"show": {"expr": {"Literal": {"Value": "false"}}}}}]; return True
+    expect("data labels off is rejected", errors(list_bindings.check(mutate(hy, "labels", labels_off), cat)), "data labels")
+    def drop_nav(d, vj):
+        if d["visual"]["visualType"] == "actionButton":
+            d["position"]["y"] = 100; return True
+    expect("page without navigator is rejected", errors(list_bindings.check(mutate(hy, "nonav", drop_nav), cat)), "navigator")
+    # round-4 rules: short labels not textboxes, sparkline >= 45 px, table column widths, no auto subtitle, KPI coverage
+    def mut2(src, tag, fn, roles_fn=None):
+        dst = tmp / tag; shutil.copytree(src, dst)
+        meta = Path(str(src) + ".meta")
+        if meta.exists():
+            shutil.copytree(meta, Path(str(dst) + ".meta"))
+        for vj in (dst / "definition" / "pages").glob("*/visuals/*/visual.json"):
+            d = json.loads(vj.read_text(encoding="utf-8"))
+            if fn(d):
+                vj.write_text(json.dumps(d), encoding="utf-8")
+        if roles_fn:
+            rj = Path(str(dst) + ".meta") / "roles.json"; rr = json.loads(rj.read_text(encoding="utf-8")); roles_fn(rr["roles"]); rj.write_text(json.dumps(rr), encoding="utf-8")
+        return dst
+    def badge_tb(rl):
+        next(r for r in rl if r["role"] == "status pill")["box"] = "textbox"
+    expect("short label as a textbox is rejected", errors(check_report.check(mut2(hy, "tb1", lambda d: False, badge_tb), None, cat)), "is a textbox")
+    def small_spark(d):
+        if d["visual"]["visualType"] == "lineChart" and d["position"]["height"] <= 90:
+            d["position"]["height"] = 30; return True
+    sc_dir = next(iter(build_report.build_reports(cat, "scorecard", tmp / "r3", mm2, man)))[1]
+    expect("sparkline under 45 px is rejected", errors(check_report.check(mut2(sc_dir, "sp1", small_spark), None, cat)), "placeholder icon")
+    def wide_cols(d):
+        if d["visual"]["visualType"] == "tableEx":
+            for o in d["visual"]["objects"].get("columnWidth", []):
+                o["properties"]["value"]["expr"]["Literal"]["Value"] = "900D"
+            return True
+    expect("table column widths over the table width are rejected", errors(check_report.check(mut2(hy, "tw1", wide_cols), None, cat)), "column widths add up")
+    def sub_on(d):
+        if d["visual"]["visualType"] == "clusteredBarChart":
+            d["visual"].get("visualContainerObjects", {}).pop("subTitle", None); return True
+    expect("chart without 'subTitle show=false' is rejected", errors(check_report.check(mut2(hy, "st1", sub_on), None, cat)), "auto subtitle")
+    def drop_tile(rl):
+        i = next(i for i, r in enumerate(rl) if r["role"] == "scorecard tile title"); rl.pop(i)
+    expect("KPI missing from the scorecard is rejected", errors(check_report.check(mut2(sc_dir, "kc1", lambda d: False, drop_tile), None, cat)), "KPI coverage")
+    def drop_ov(rl):
+        i = next(i for i, r in enumerate(rl) if r["role"] == "card/tile title" and r["page"] == "overview"); rl.pop(i)
+    expect("KPI missing from the overview is rejected", errors(check_report.check(mut2(hy, "kc2", lambda d: False, drop_ov), None, cat)), "KPI coverage")
+    def bare(d):
+        v = d["visual"]
+        if v["visualType"] in ("clusteredBarChart", "lineChart") and d["position"]["height"] > 90:
+            v["visualContainerObjects"]["title"][0]["properties"]["text"]["expr"]["Literal"]["Value"] = "'Revenue TD'"; return True
+    expect("chart title without 'by <dimension>' is rejected", errors(check_report.check(mut2(hy, "tt1", bare), None, cat)), "must read '<KPI> by <dimension>'")
+    def same(d):
+        v = d["visual"]
+        if v["visualType"] in ("clusteredBarChart", "lineChart") and d["position"]["height"] > 90:
+            v["visualContainerObjects"]["title"][0]["properties"]["text"]["expr"]["Literal"]["Value"] = "'Revenue TD by Region'"; return True
+    expect("duplicate chart titles are rejected", errors(check_report.check(mut2(hy, "tt2", same), None, cat)), "duplicate chart title")
+    badge_pos = {}
+    for vj in (sc_dir / "definition" / "pages").glob("*/visuals/*/visual.json"):
+        d = json.loads(vj.read_text(encoding="utf-8"))
+        if d["visual"]["visualType"] == "textbox" and "Chemical" in json.dumps(d):
+            badge_pos.update(d["position"]); break
+    def spark_on_badge(d):
+        if d["visual"]["visualType"] == "lineChart" and d["position"]["height"] <= 90 or (d["visual"]["visualType"] == "lineChart" and not spark_on_badge.__dict__.get("done")):
+            d["position"].update(x=badge_pos["x"], y=badge_pos["y"], width=badge_pos["width"], height=badge_pos["height"] + 60); spark_on_badge.done = True; return True
+    expect("industry badge over a sparkline is rejected", errors(check_report.check(mut2(sc_dir, "bo1", spark_on_badge), None, cat)), "overlaps a lineChart")
+    eq("clean hybrid + scorecard pass the new rules", [e for e in errors(check_report.check(hy, None, cat)) + errors(check_report.check(sc_dir, None, cat)) if any(w in e for w in ("textbox", "placeholder icon", "column widths", "subtitle", "KPI coverage"))], [])
+    # ---- agent round: H5 mapping, generic sections, suite fields, correctness ----
+    from agents import select_datasource as H5, gen_instructions as GI
+    from common import config as CFG
+    mtab = C.measures_table(cat)
+    def ds_doc():
+        t = lambda n, cols: {"display_name": n, "type": "semantic_model.table", "is_selected": True, "children": [{"display_name": c, "type": "semantic_model.column", "is_selected": True} for c in cols]}
+        meas = [{"display_name": m, "type": "semantic_model.measure", "is_selected": True} for m in ("Revenue TD", "Revenue PY", "OTIF %", "OTIF % Target", "Total Revenue", "Open Order Backlog")]
+        return {"elements": [{"display_name": mtab, "type": "semantic_model.table", "is_selected": True, "children": meas},
+                t("Customer", ["CustomerID", "CustomerName", "SalesRegion", "CountryName", "PhoneNumber"]),
+                t("Product", ["ProductID", "ProductName", "ProductGroup", "ProductGroupLabel", "ProductCategory"]),
+                t("OrderLines", ["OrderNumber", "OrderDate", "OrderStatus", "Division", "Facility"]), t("Salesperson", ["Salesperson", "SalespersonCode"]),
+                t("Calendar", ["Date", "Year", "Month", "YearMonthKey"]), t("Warehouse", ["WarehouseName", "WarehouseLabel", "WarehouseID"]),
+                t("OrderType", ["OrderType", "OrderTypeName"])]}
+    def sel(doc):
+        return {e["display_name"]: {c["display_name"] for c in e["children"] if c["is_selected"]} for e in doc["elements"] if e["is_selected"]}
+    d1 = ds_doc(); H5.apply(d1, cat, {"Revenue TD", "Revenue PY", "OTIF %", "OTIF % Target", "Total Revenue", "Open Order Backlog"})
+    s1 = sel(d1)
+    eq("H5 maps business names to model columns (Customer Name -> CustomerName, Region -> SalesRegion)", {"CustomerName", "SalesRegion"} <= s1.get("Customer", set()), True)
+    eq("H5 does not tick keys or contact columns", s1.get("Customer", set()) & {"CustomerID", "PhoneNumber"}, set())
+    eq("H5 ticks the calendar table, not its key column", ("Year" in s1.get("Calendar", set())) and "YearMonthKey" not in s1["Calendar"], True)
+    eq("H5 uses the agent's own column (agentColumn: ProductGroupLabel) and the category column", {"ProductGroupLabel", "ProductCategory"} <= s1.get("Product", set()), True)
+    eq("H5 ticks KPI measures with their PY / target, not other measures", s1.get(mtab) == {"Revenue TD", "Revenue PY", "OTIF %", "OTIF % Target", "Open Order Backlog"}, True)
+    eq("H5 ticks OrderLines only for includeColumns (OrderStatus), never Division or Facility", s1.get("OrderLines"), {"OrderStatus"})
+    cx = json.loads(json.dumps(cat)); cx["includeColumns"] = ["OrderLines[OrderDate]", "OrderLines[Division]"]
+    d2 = ds_doc(); H5.apply(d2, cx, None); s2 = sel(d2)
+    eq("excludeColumns wins over includeColumns (Division, Facility never ticked)", ("OrderDate" in s2.get("OrderLines", set())) and not (s2["OrderLines"] & {"Division", "Facility"}), True)
+    # data window and generic sections
+    cfg_e = CFG.agent_cfg(EX / "agent_config.json"); win = json.loads((EX / "data_window.json").read_text(encoding="utf-8"))
+    rw = GI.generate(cat, mm, None, cfg_e, win); tw = rw["text"]
+    eq("DATA section computed from the window: '2026 (Jan–Oct)', not a full year", '"2026 (Jan–Oct)"' in tw and "not a full year" in tw, True)
+    eq("DATA: first year partial and last month complete", "2024 has only Nov–Dec" in tw and "do not call October 2026 partial" in tw, True)
+    w2 = dict(win, last="2026-10-15"); eq("DATA: a window that ends mid-month says the month is partial", "October 2026 is partial" in GI.generate(cat, mm, None, cfg_e, w2)["text"], True)
+    eq("no window: generic DATA wording and a warning", "was not read from the model" in GI.generate(cat, mm, None, cfg_e)["text"], True)
+    eq("generic sections always present", all(f"\n{x}\n" in tw for x in ("SYNONYMS", "INSIGHTS", "BROAD REQUESTS", "NOT AVAILABLE")), True)
+    eq("INSIGHTS: describe, never recommend", "Do NOT recommend actions or decisions" in tw, True)
+    eq("BROAD REQUESTS: the exact top-10 wording", 'Showing the top 10 by [measure]; this is not the full list. Narrow by region, category, customer or period for more.' in tw, True)
+    eq("NOT AVAILABLE: refuse and no estimates", "There is no cost, margin, discount, returns or budget data. If asked, say so; never estimate." in tw, True)
+    eq("TD rule and the delta check", "Use the TD (to-date) measures" in tw and "KPI - prior year = change" in tw, True)
+    eq("suite fields appear: synonyms, fieldRules, statusCodes, caveats, industryContext", all(x in tw for x in ("sales, turnover = Revenue TD", "never use Division or Facility".capitalize() if False else "Never use Division or Facility", "22, 33, 44 = open", "assumed 95% target", "feedstock costs")), True)
+    eq("field mapping uses the model's own names", "Product Group -> Product[ProductGroupLabel]" in tw and "Product Category -> Product[ProductCategory]" in tw, True)
+    eq("the example stays under 10,000 characters", len(tw) < 10000, True)
+    eq("the full example passes check_agent", [e for e in errors(check_agent.check(tw, cat, mm))], [])
+    # correctness: definitions, targets, report name
+    eq("glossary uses the catalogue's definition and nothing about 'invoiced' revenue", "order-based, not invoiced revenue" in tw and "Invoiced revenue" not in tw, True)
+    cn = json.loads(json.dumps(cat)); next(k for k in cn["kpis"] if k["name"] == "Orders TD").pop("definition")
+    tn = GI.generate(cn, mm, None, cfg_e, win)["text"]
+    eq("a KPI without a definition gets no invented text", any(l.startswith("Orders TD (") for l in tn.split("\n")), True)
+    bad = tw.replace("order-based, not invoiced revenue", "invoiced revenue")
+    expect("check_agent rejects an invented glossary text", errors(check_agent.check(bad, cat, mm)), "not the catalogue definition")
+    eq("no diamond when the assumed target does not exist in the model", "◆" in tw, False)
+    ta = GI.generate(cat, mm, {"OTIF % Target"}, cfg_e, win)["text"]
+    eq("diamond only on a KPI whose assumed target exists (OTIF %)", "OTIF % ◆" in ta and "OTIF %: " in ta and ta.count("◆ assumed target") == 1, True)
+    eq("report name comes from the config", 'end with: "For full detail see the Sales & Customer report."' in tw, True)
+    cv = json.loads(json.dumps(cat)); next(k for k in cv["kpis"] if k["name"] == "On-time %")["valueMeasure"] = "On-Time %"
+    eq("check_agent finds a KPI through its valueMeasure (model name differs from the catalogue name)", errors(check_agent.check(GI.generate(cv, (mm - {"On-time %"}) | {"On-Time %"}, None, cfg_e, win)["text"], cv, (mm - {"On-time %"}) | {"On-Time %"})), [])
+    # instructions vs datasource selection
+    d3 = ds_doc(); H5.apply(d3, cat, mm)
+    eq("selection check: the example's text and its H5 datasource agree", [m for l, m in check_agent.check_selection(tw, cat, d3, mm) if l == "ERROR"], [])
+    badt = tw + "\nOrderLines[Warehouse] is the shipping point."
+    expect("selection check: a column the text names but H5 did not tick is an error", [m for l, m in check_agent.check_selection(badt, cat, d3, mm)], "OrderLines[Warehouse]")
+    cs = json.loads(json.dumps(cat)); cs["includeColumns"] = [x for x in cs["includeColumns"] if "OrderStatus" not in x]
+    d4 = ds_doc(); H5.apply(d4, cs, mm)
+    expect("selection check: status-code rule without OrderLines[OrderStatus] ticked is caught", [m for l, m in check_agent.check_selection(tw, cs, d4, mm)], "OrderLines[OrderStatus]")
+    # the four gaps found in the live test (month tables, whole quantities, top-10 wording, status words)
+    eq("month breakdowns: always a table, calendar order, PY column and change, no prose-only", all(x in tw for x in ("ALWAYS a table", "calendar order", "prior-year value and the change (Δ)", "Never answer in prose only")), True)
+    eq("month breakdowns: no claim that is not visible in the table", "no claim (best, lowest, above X) that is not visible in it" in tw, True)
+    cm = json.loads(json.dumps(cat)); cm["dimensions"] = [d for d in cm["dimensions"] if d["attribute"] != "Month"]
+    for st in cm["stages"]:
+        for q in st["questions"]:
+            q["cutBy"] = [c for c in q.get("cutBy", []) if c["attribute"] != "Month"]
+    eq("no month dimension: no month-table rule", "Month breakdowns" in GI.generate(cm, mm, None, cfg_e, win)["text"], False)
+    eq("quantities: whole numbers with thousands separators, no decimal tonnes", "Tonnes and every other quantity or count (orders, lines, units): whole numbers with thousands separators" in tw and "Counts: no decimals" not in tw, True)
+    eq("broad requests: the exact top-10 sentence, triggered by 'which / what / list / top / biggest / all'", all(x in tw for x in ('"which / what / list / top / biggest / all', "for any list longer than 10 rows", "end with exactly:", "Showing the top 10 by [measure]; this is not the full list.")), True)
+    cst = json.loads(json.dumps(cat)); next(k for k in cst["kpis"] if k["name"] == "OTIF %")["statusMeasure"] = "SC OTIF Status"
+    mms = set(mm) | {"SC OTIF Status"}
+    t_sel = GI.generate(cst, mms, None, cfg_e, win, selected=set(mms))["text"]
+    t_no = GI.generate(cst, mms, None, cfg_e, win, selected=set(mms) - {"SC OTIF Status"})["text"]
+    eq("status words only for KPIs whose status measure is selected (OTIF % added)", "only for: Revenue TD, OTIF %. For any other KPI use no status word." in t_sel, True)
+    eq("status measure not selected: OTIF % loses its status word and gets the gap in pp", "only for: Revenue TD. For any other KPI" in t_no and "give the gap vs target in pp" in t_no, True)
+    t_none = GI.generate(cst, mms, None, cfg_e, win, selected=set(mms) - {"SC OTIF Status", "Revenue Status"})["text"]
+    eq("no status measure selected at all: no status word anywhere", "Never say 'on track', 'watch' or 'off track'" in t_none, True)
+    eq("rounding rule: once, half up, from the exact value, with the 58.95% -> 59.0% example", "Round once, half up, from the exact value (58.95% → 59.0%); never round a figure that is already rounded." in tw, True)
+    eq("the rate example in the NUMBERS line is itself correctly rounded (59.0%, not 58.9%)", "(59.0%)" in tw and "(58.9%)" not in tw, True)
+    full_len = len(GI.generate(cat, mm, None, dict(cfg_e, maxChars=99999), win)["text"])
+    tr = [x[0] for x in GI.generate(cat, mm, None, dict(cfg_e, maxChars=full_len - 150), win)["report"]["trims"]]
+    eq("trim order: playbook, then automatic synonyms, only then cut-by lists", [i for i, x in enumerate(tr) if "automatic TD synonyms" in x][:1] != [] and not any("cut-by" in x for x in tr[:[i for i, x in enumerate(tr) if "automatic TD synonyms" in x][0]]), True)
+    eq("all four gaps fit under 10,000 characters", max(len(tw), len(t_sel), len(t_no)) < 10000, True)
+    # H5 fallback: a complete datasource.json built from the model TMDL
+    with tempfile.TemporaryDirectory() as td:
+        FAKE_M, FAKE_W = str(uuid.UUID(int=1)), str(uuid.UUID(int=2))     # built at run time: no id-shaped text in the file
+        tdir = Path(td) / "definition" / "tables"; tdir.mkdir(parents=True)
+        (tdir / "Customer.tmdl").write_text("table Customer\n\tcolumn CustomerName\n\t\tdataType: string\n\tcolumn CustomerID\n\t\tdataType: int64\n\t\tisHidden\n", encoding="utf-8")
+        (tdir / "M.tmdl").write_text("table M\n\tmeasure 'Revenue TD' = 1\n\t\tformatString: #,##0.0\n\tmeasure 'Share %' = 1\n\t\tformatString: 0.0%\n\tmeasure 'Hidden M' = 1\n\t\tisHidden\n", encoding="utf-8")
+        d1 = H5.from_tmdl(tdir, FAKE_M, FAKE_W, "My Model")
+        d2 = H5.from_tmdl(tdir.parent.parent, FAKE_M, FAKE_W, "My Model")
+        names = {e["display_name"]: [c["display_name"] for c in e["children"]] for e in d1["elements"]}
+        eq("from-tmdl: tables, visible columns and measures only (hidden left out)", names, {"Customer": ["CustomerName"], "M": ["Revenue TD", "Share %"]})
+        eq("from-tmdl: same keys as an agent's datasource.json", sorted(d1) == sorted(["$schema", "artifactId", "workspaceId", "dataSourceInstructions", "displayName", "type", "userDescription", "metadata", "elements"]) and d1["type"] == "semantic_model" and d1["displayName"] == "My Model", True)
+        eq("from-tmdl: ids come from the arguments; element ids are generated and repeatable", d1["artifactId"] == FAKE_M and d1 == d2 and len({c["id"] for e in d1["elements"] for c in e["children"]}) == 3, True)
+        eq("from-tmdl: data types (string, measure by format string)", [c["data_type"] for e in d1["elements"] for c in e["children"]], ["String", "Decimal", "Double"])
+        H5.apply(d1, cat, {"Revenue TD"})
+        eq("from-tmdl output is accepted by the H5 selection (apply runs, measures ticked by KPI)", [c["is_selected"] for c in d1["elements"][1]["children"]], [True, False])
+    # public-repo hygiene: neutral logo default, generic template scrub, no internal names in the extractor
+    import importlib.util as _iu
+    _sp = _iu.spec_from_file_location("extract_templates", Path(__file__).resolve().parents[1] / "reports" / "templates" / "extract_templates.py")
+    ET = _iu.module_from_spec(_sp); _sp.loader.exec_module(ET)
+    logo_default = CFG.REPORT_DEFAULTS["logoFile"]
+    eq("default logo is a neutral placeholder and the file exists", logo_default.startswith("logo_placeholder") and (Path(__file__).resolve().parents[1] / "reports" / "assets" / "logo" / logo_default).exists(), True)
+    vis = {"visual": {"objects": {"image": [{"properties": {"sourceRef": {"expr": {"Literal": {"Value": "'any_name_white.png'"}}}}}]}}, "altText": {"expr": {"Literal": {"Value": "'Some Co logo'"}}}}
+    ET.apply_ops(vis, [("resub", "", r"[^'\"/\\]+\.png", "@@item@@"), ("resub", "altText.expr.Literal.Value", r"'[^']*'", "'Logo'")])
+    eq("extractor: the logo image name and alt text are replaced by regex, whatever the live names are", ("@@item@@" in json.dumps(vis)) and ("any_name_white" not in json.dumps(vis)) and ("Some Co" not in json.dumps(vis)), True)
+    eq("extractor: scrub words come from an argument; the built-in list holds only generic model words (no company, workspace or client name)", bool(ET.build_vocab("Acme").search("Acme Ltd")) and not ET.build_vocab().search("Acme Ltd") and set(ET.BASE_VOCAB.split("|")) <= {"SalesMeasures", "Revenue", "Customer", "Sales", "OTIF", "Orders", "abc_class", "[0-9a-f]{20}"}, True)
+    t0 = GI.generate(cat, mm, None, CFG.agent_cfg(), win)
+    eq("no report name in the config: the line is left out, with a warning", ("For full detail see" not in t0["text"]) and ("Scorecard x Performance" not in t0["text"]) and bool(t0["report"]["warnings"]), True)
+    failed = [n for n, ok in results if not ok]
+    print(f"\n{len(results) - len(failed)}/{len(results)} self-tests passed")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

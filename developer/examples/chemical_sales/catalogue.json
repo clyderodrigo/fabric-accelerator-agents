@@ -1,0 +1,364 @@
+{
+  "industry": "Chemicals",
+  "process": "Sales and Customer",
+  "stages": [
+    {
+      "name": "Grow",
+      "questions": [
+        {
+          "id": "Q1",
+          "text": "Is revenue growing, and is the growth from price or volume?",
+          "kpis": [
+            "Revenue TD",
+            "Volume TD",
+            "Avg Price TD",
+            "Price Effect",
+            "Volume Effect",
+            "Orders TD"
+          ],
+          "cutBy": [
+            {
+              "dimension": "Calendar",
+              "attribute": "Month"
+            },
+            {
+              "dimension": "Product",
+              "attribute": "Product Group"
+            },
+            {
+              "dimension": "Customer",
+              "attribute": "Region"
+            },
+            {
+              "dimension": "Order Type",
+              "attribute": "Order Type"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Customers",
+      "questions": [
+        {
+          "id": "Q2",
+          "text": "Which customers, regions and products drive growth, and how concentrated or at risk is revenue?",
+          "kpis": [
+            "Top 10 Share %",
+            "Contribution to Growth %",
+            "Revenue at Risk TD",
+            "Revenue TD"
+          ],
+          "cutBy": [
+            {
+              "dimension": "Customer",
+              "attribute": "Customer Name"
+            },
+            {
+              "dimension": "Customer",
+              "attribute": "Region"
+            },
+            {
+              "dimension": "Customer",
+              "attribute": "Customer Segment"
+            },
+            {
+              "dimension": "Product",
+              "attribute": "Product Group"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Deliver",
+      "questions": [
+        {
+          "id": "Q3",
+          "text": "Do we deliver on time and in full, and where are the late deliveries?",
+          "kpis": [
+            "OTIF %",
+            "On-time %",
+            "In-full %",
+            "Average Days Late",
+            "Open Order Backlog"
+          ],
+          "cutBy": [
+            {
+              "dimension": "Calendar",
+              "attribute": "Month"
+            },
+            {
+              "dimension": "Warehouse",
+              "attribute": "Warehouse Name"
+            },
+            {
+              "dimension": "Customer",
+              "attribute": "Region"
+            },
+            {
+              "dimension": "Product",
+              "attribute": "Product Group"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "kpis": [
+    {
+      "name": "Revenue TD",
+      "definition": "Value of order lines (price x quantity), net of credit orders, from 1 Jan to the last data date; order-based, not invoiced revenue",
+      "formula": "Sum of net invoiced value",
+      "unit": "EUR",
+      "betterWhen": "Higher",
+      "specialisation": "generic",
+      "targetMeasure": "Revenue Target",
+      "pyMeasure": "Revenue PY",
+      "statusMeasure": "Revenue Status",
+      "targetIsAssumed": false
+    },
+    {
+      "name": "Volume TD",
+      "definition": "Tonnes ordered from 1 Jan to the last data date, converted from kg and litres with each product's weight",
+      "formula": "Sum of quantity x net weight / 1000",
+      "unit": "t",
+      "betterWhen": "Higher",
+      "specialisation": "industry",
+      "whySpecialised": "Chemicals trade in tonnes, not units",
+      "pyMeasure": "Volume PY",
+      "targetExpression": "[Volume PY] * 1.03",
+      "targetIsAssumed": true
+    },
+    {
+      "name": "Avg Price TD",
+      "definition": "Revenue TD divided by Volume TD: euros per tonne",
+      "formula": "Revenue TD / Volume TD",
+      "unit": "EUR/t",
+      "betterWhen": "Higher",
+      "specialisation": "industry-process",
+      "whySpecialised": "Price per tonne is the chemical sales lever",
+      "displayScale": "",
+      "sampleValue": "€9,999.9"
+    },
+    {
+      "name": "Price Effect",
+      "definition": "Revenue change vs last year from a higher euro per tonne (price rises or a more expensive product mix)",
+      "formula": "(Price - PY price) x current volume",
+      "unit": "EUR",
+      "betterWhen": "Higher",
+      "specialisation": "industry-process",
+      "whySpecialised": "Price vs volume split of growth in tonnes"
+    },
+    {
+      "name": "Volume Effect",
+      "definition": "Revenue change vs last year from selling more tonnes",
+      "formula": "(Volume - PY volume) x PY price",
+      "unit": "EUR",
+      "betterWhen": "Higher",
+      "specialisation": "industry-process",
+      "whySpecialised": "Price vs volume split of growth in tonnes"
+    },
+    {
+      "name": "Orders TD",
+      "definition": "Number of orders from 1 Jan to the last data date",
+      "formula": "Count of distinct orders",
+      "unit": "count",
+      "betterWhen": "Higher",
+      "specialisation": "generic",
+      "pyMeasure": "Orders PY"
+    },
+    {
+      "name": "Top 10 Share %",
+      "definition": "Share of revenue from the ten largest customers",
+      "formula": "Top 10 customer revenue / revenue",
+      "unit": "%",
+      "betterWhen": "Lower",
+      "specialisation": "generic"
+    },
+    {
+      "name": "Contribution to Growth %",
+      "definition": "Share of the revenue change vs last year that comes from the selected customers, regions or products",
+      "formula": "Customer growth / total growth",
+      "unit": "%",
+      "betterWhen": "Higher",
+      "specialisation": "generic"
+    },
+    {
+      "name": "Revenue at Risk TD",
+      "definition": "Revenue of customers whose purchases are falling vs last year",
+      "formula": "Sum of PY revenue of declining customers",
+      "unit": "EUR",
+      "betterWhen": "Lower",
+      "specialisation": "generic"
+    },
+    {
+      "name": "OTIF %",
+      "definition": "Share of invoiced order lines delivered on or before the promised date and in full",
+      "formula": "On-time-in-full lines / delivered lines",
+      "unit": "%",
+      "betterWhen": "Higher",
+      "specialisation": "generic",
+      "targetValue": 0.95,
+      "targetIsAssumed": true
+    },
+    {
+      "name": "On-time %",
+      "definition": "Share of invoiced lines whose invoice date is on or before the confirmed date (requested date if none)",
+      "formula": "On-time lines / delivered lines",
+      "unit": "%",
+      "betterWhen": "Higher",
+      "specialisation": "generic"
+    },
+    {
+      "name": "In-full %",
+      "definition": "Share of invoiced lines where the delivered quantity is at least the ordered quantity",
+      "formula": "In-full lines / delivered lines",
+      "unit": "%",
+      "betterWhen": "Higher",
+      "specialisation": "generic"
+    },
+    {
+      "name": "Average Days Late",
+      "definition": "Average days between the promised and the invoice date, late lines only",
+      "formula": "Sum of days late / late lines",
+      "unit": "days",
+      "betterWhen": "Lower",
+      "specialisation": "generic"
+    },
+    {
+      "name": "Open Order Backlog",
+      "definition": "Value of ordered but undelivered goods (open lines), regardless of date",
+      "formula": "Sum of open line value",
+      "unit": "EUR",
+      "betterWhen": "Lower",
+      "specialisation": "generic"
+    }
+  ],
+  "dimensions": [
+    {
+      "dimension": "Calendar",
+      "attribute": "Year",
+      "definition": "Calendar year."
+    },
+    {
+      "dimension": "Calendar",
+      "attribute": "Month",
+      "definition": "Month of the year (1-12)."
+    },
+    {
+      "dimension": "Calendar",
+      "attribute": "Quarter",
+      "definition": "Quarter of the year."
+    },
+    {
+      "dimension": "Customer",
+      "attribute": "Customer Name",
+      "definition": "Customer the order is for.",
+      "table": "Customer",
+      "column": "CustomerName"
+    },
+    {
+      "dimension": "Customer",
+      "attribute": "Region",
+      "definition": "Sales region of the customer.",
+      "table": "Customer",
+      "column": "SalesRegion"
+    },
+    {
+      "dimension": "Customer",
+      "attribute": "Customer Segment",
+      "definition": "Segment of the customer.",
+      "table": "Customer",
+      "column": "Country",
+      "agentColumn": "CountryName"
+    },
+    {
+      "dimension": "Product",
+      "attribute": "Product Group",
+      "definition": "Product group of the item.",
+      "table": "Product",
+      "column": "ProductGroup",
+      "agentColumn": "ProductGroupLabel"
+    },
+    {
+      "dimension": "Product",
+      "attribute": "Product Name",
+      "definition": "Item description.",
+      "table": "Product",
+      "column": "ProductName"
+    },
+    {
+      "dimension": "Warehouse",
+      "attribute": "Warehouse Name",
+      "definition": "Shipping warehouse.",
+      "table": "Warehouse",
+      "column": "WarehouseName",
+      "agentColumn": "WarehouseLabel"
+    },
+    {
+      "dimension": "Order Type",
+      "attribute": "Order Type",
+      "definition": "Standard order or credit order.",
+      "table": "OrderType",
+      "column": "OrderType",
+      "agentColumn": "OrderTypeName"
+    },
+    {
+      "dimension": "Product",
+      "attribute": "Product Category",
+      "definition": "Item group: Solvents, Polymers, Coatings, Specialty Chemicals.",
+      "table": "Product",
+      "column": "ProductCategory"
+    }
+  ],
+  "synonyms": {
+    "sales, turnover": "Revenue TD",
+    "growth drivers, what drove growth": "Contribution to Growth %",
+    "at-risk revenue, shrinking customers' revenue": "Revenue at Risk TD",
+    "concentration, dependence on big customers": "Top 10 Share %",
+    "tonnage, quantity sold": "Volume TD",
+    "delivery reliability, service level": "OTIF %",
+    "open orders, order book": "Open Order Backlog"
+  },
+  "fieldRules": [
+    "Solvents, Polymers, Coatings, Specialty Chemicals are PRODUCT CATEGORIES (Product[ProductCategory]), not divisions. Never use Division or Facility.",
+    "Benelux, DACH, France, Iberia, Nordics, Central & Eastern Europe are SALES REGIONS (Customer[SalesRegion]).",
+    "Salesperson -> Salesperson[Salesperson]. \"Ships the most\" or \"biggest\": rank by Revenue TD unless the user asks for tonnes."
+  ],
+  "statusCodes": [
+    "Order status (OrderLines[OrderStatus]): 22, 33, 44 = open; 66 = delivered not invoiced; 77 = invoiced. Order type (OrderType[OrderTypeName]): \"Credit Order\" = credit order, \"Standard Order\" = standard."
+  ],
+  "caveats": [
+    "Price effect includes product mix: say \"price/mix\", never \"pure price\". Volume effect means \"more tonnes sold\".",
+    "OTIF is counted per order line, never weighted by quantity. Call its 95% target \"the assumed 95% target\"; it is not client data.",
+    "Label revenue \"Revenue\" with its period; never write \"Total Revenue\".",
+    "Salesperson and warehouse names are illustrative; the source holds only codes."
+  ],
+  "notAvailable": [
+    "cost",
+    "margin",
+    "discount",
+    "returns",
+    "budget"
+  ],
+  "industryContext": [
+    "Chemical prices often follow feedstock costs, so price-led growth may not mean stronger demand; tonnes are the truer demand signal.",
+    "A shift toward Specialty Chemicals or Coatings raises the average price per tonne (mix effect).",
+    "Customers often run continuous processes, so late or short deliveries are costly; 95% OTIF is a common target.",
+    "High revenue concentration in a few customers is a commercial risk."
+  ],
+  "narrowBy": [
+    "region",
+    "category",
+    "customer"
+  ],
+  "excludeColumns": [
+    "Division",
+    "Facility"
+  ],
+  "includeColumns": [
+    "Salesperson[Salesperson]",
+    "OrderLines[OrderStatus]"
+  ]
+}

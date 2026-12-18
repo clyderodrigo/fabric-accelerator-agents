@@ -1,0 +1,36 @@
+{
+ "examplesPerQuestion": 10,
+ "questions": [
+  {
+   "id": "Q1",
+   "text": "Are we producing what we planned each week?",
+   "examples": [
+    "What is Schedule Adherence this year so far?",
+    "How does Schedule Adherence compare with last year?",
+    "Show Schedule Adherence by month this year against the same months last year.",
+    "What drove the change in Schedule Adherence versus last year?",
+    "Which Item Group has the lowest Schedule Adherence?",
+    "Show Schedule Adherence by Item Group.",
+    "What are the top 5 Item Group by Schedule Adherence?",
+    "Which Item Group has the highest Schedule Adherence?",
+    "Break down the change in Schedule Adherence by Item Group."
+   ]
+  },
+  {
+   "id": "Q2",
+   "text": "Which products have the worst scrap and yield loss?",
+   "examples": [
+    "What is Scrap Rate this year so far?",
+    "How does Scrap Rate compare with last year?",
+    "Show Scrap Rate by month this year against the same months last year.",
+    "What drove the change in Scrap Rate versus last year?",
+    "Which Item Group has the highest Scrap Rate?",
+    "Show Scrap Rate by Item Group.",
+    "What are the top 5 Item Group by Scrap Rate?",
+    "Which Item Group has the lowest Scrap Rate?",
+    "Break down the change in Scrap Rate by Item Group.",
+    "Which Facility Name has the highest Scrap Rate?"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,70 @@
+def header(ctx, R, page, title, slicers=(), s=1.0, fs=1.0, year=True):
+    W = page.w
+    page.bg_image = ctx.bg(W, page.h)
+    R.use_image(page.bg_image)
+    page.logo("logo", ctx.cfg["logoFile"], 16 * s, 19 * s, 25 * s, 34 * s)
+    x = W - 24 * s
+    cal = ctx.cal
+    items = []
+    if year:
+        items.append(("year", cal["table"], cal["year"], "Year", 150 * s, ctx.cfg["defaultYear"]))
+    for i, (dim, attr) in enumerate(slicers):
+        tbl, col = C.bind_dimension(ctx.cat, dim, attr)
+        items.append((f"sl{i}", tbl, col, attr, 190 * s, None))
+    for seed, tbl, col, head, w, default in items:
+        x -= w
+        page.slicer(seed, tbl, col, x, 0, w, 76 * s, head, default)
+        x -= 8 * s
+    avail = x - 53 * s - 8
+    size = F.fit_size(title, avail, 20 * fs, 14 * fs, True) or 14 * fs
+    font, _, _ = role("page title")
+    page.label("title", 53 * s, 16 * s, avail, 40 * s, title, size, "#FFFFFF", font=font, role="page title")
+
+
+def notes_list(ctx):
+    n = ["Status compares the value with its target in the favourable direction: On track is at or better than target, "
+         f"Watch is up to {int(ctx.cfg['statusRule']['watchBand'] * 100)}% worse, Off track is worse than that.",
+         "PY is the same window one year earlier. 'vs PY' is the change from it (points for rates, % for values); its colour shows only whether the "
+         "change is favourable (green), unfavourable (red) or flat for that KPI (using its Higher/Lower-is-better direction), not the status.",
+         "Amounts show as K / M / bn with one decimal; counts under 100K in full; prices as per-unit amounts; percentages with one decimal."]
+    ks = list(ctx.info.values())
+    if any(k["assumed"] for k in ks):
+        n.append("◆ = the target is assumed, not taken from the source data.")
+    if any(k["industry"] for k in ks):
+        n.append(f"⬢ {ctx.badge} = a KPI specific to the {ctx.industry.lower()} industry.")
+    if any(not k["status"] and not k["target"] for k in ks):
+        n.append("A grey top edge means the KPI has no target, so no status.")
+    n += list(ctx.cfg.get("notes") or [])
+    return n
+
+
+def notes_page(ctx, R):
+    notes = notes_list(ctx)
+    h = 56 + 40 * len(notes)
+    page = R.page("notes", "Notes", w=480, h=h, tooltip=True, hidden=True, bg_color="#FFFFFF")
+    paras = [{"textRuns": [{"value": "• " + t, "textStyle": {"fontFamily": FONT, "fontSize": "10pt", "color": INK}}]} for t in notes]
+    v = {"visualType": "textbox", "objects": {"general": [{"properties": {"paragraphs": paras}}]},
+         "visualContainerObjects": vco(), "drillFilterOtherVisuals": True}
+    page.add("notes", v, 12, 12, 456, h - 24, role="caption", size=10, text=" ".join(notes))
+    return page
+
+
+def footnote(ctx, R, page, y, w_total, s=1.0, fs=1.0, notes_page_obj=None):
+    ks = list(ctx.info.values())
+    bits = []
+    if any(k["assumed"] for k in ks):
+        bits.append("◆ = assumed target")
+    if any(k["industry"] for k in ks):
+        bits.append(f"⬢ {ctx.badge} = industry KPI")
+    if any(not k["status"] and not k["target"] for k in ks):
+        bits.append("grey top edge = no status")
+    text = "   |   ".join(bits) or "Status = favourable variance vs target"
+    font, size, col = role("footnote", fs)
+    avail = w_total - 120 * s
+    size = F.fit_size(text, avail, size, size - 1, False) or size - 1
+    page.label("footnote", 24 * s, y, avail, 16 * s, text, size, col, font=font, role="footnote")
+    if notes_page_obj:
+        font, sz, col = role("link", fs)
+        page.notes_card("notes", w_total - 24 * s - 76 * s, y - 1, 76 * s, 18 * s, ctx.X.notes, notes_page_obj.name, sz)
+
+

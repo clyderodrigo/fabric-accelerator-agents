@@ -1,0 +1,26 @@
+{
+ "characters": 9535,
+ "limit": 10000,
+ "trims": [
+  [
+   "playbook cut to 2 lines",
+   10305
+  ],
+  [
+   "automatic TD synonyms removed (the TD rule covers them)",
+   10184
+  ],
+  [
+   "business-question cut-by lists removed",
+   10031
+  ],
+  [
+   "INDUSTRY CONTEXT block removed",
+   9535
+  ]
+ ],
+ "kpis": 14,
+ "questions": 3,
+ "missingFromModel": [],
+ "warnings": []
+}

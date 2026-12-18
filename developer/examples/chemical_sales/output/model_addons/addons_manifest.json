@@ -1,0 +1,61 @@
+{
+ "emitted": [
+  "Revenue TD vs PY Label",
+  "Revenue TD vs PY Dir",
+  "Volume TD Target",
+  "Volume TD vs PY Label",
+  "Volume TD vs PY Dir",
+  "Volume TD Status",
+  "Orders TD vs PY Label",
+  "Orders TD vs PY Dir",
+  "OTIF % Target",
+  "OTIF % Status",
+  "Notes Label"
+ ],
+ "skipped": [
+  {
+   "kpi": "Avg Price TD",
+   "reason": "no target in the model and no targetValue/targetExpression: no Target, no Status"
+  },
+  {
+   "kpi": "Price Effect",
+   "reason": "no target in the model and no targetValue/targetExpression: no Target, no Status"
+  },
+  {
+   "kpi": "Volume Effect",
+   "reason": "no target in the model and no targetValue/targetExpression: no Target, no Status"
+  },
+  {
+   "kpi": "Orders TD",
+   "reason": "no target in the model and no targetValue/targetExpression: no Target, no Status"
+  },
+  {
+   "kpi": "Top 10 Share %",
+   "reason": "no target in the model and no targetValue/targetExpression: no Target, no Status"
+  },
+  {
+   "kpi": "Contribution to Growth %",
+   "reason": "no target in the model and no targetValue/targetExpression: no Target, no Status"
+  },
+  {
+   "kpi": "Revenue at Risk TD",
+   "reason": "no target in the model and no targetValue/targetExpression: no Target, no Status"
+  },
+  {
+   "kpi": "On-time %",
+   "reason": "no target in the model and no targetValue/targetExpression: no Target, no Status"
+  },
+  {
+   "kpi": "In-full %",
+   "reason": "no target in the model and no targetValue/targetExpression: no Target, no Status"
+  },
+  {
+   "kpi": "Average Days Late",
+   "reason": "no target in the model and no targetValue/targetExpression: no Target, no Status"
+  },
+  {
+   "kpi": "Open Order Backlog",
+   "reason": "no target in the model and no targetValue/targetExpression: no Target, no Status"
+  }
+ ]
+}

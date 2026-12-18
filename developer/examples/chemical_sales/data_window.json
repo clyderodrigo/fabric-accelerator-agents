@@ -1,0 +1,5 @@
+{
+ "first": "2024-11-01",
+ "last": "2026-10-31",
+ "source": "OrderLines[OrderDate]"
+}

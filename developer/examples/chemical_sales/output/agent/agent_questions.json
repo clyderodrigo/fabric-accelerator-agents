@@ -1,0 +1,53 @@
+{
+ "examplesPerQuestion": 10,
+ "questions": [
+  {
+   "id": "Q1",
+   "text": "Is revenue growing, and is the growth from price or volume?",
+   "examples": [
+    "What is Revenue TD this year so far?",
+    "How does Revenue TD compare with last year?",
+    "Show Revenue TD by month this year against the same months last year.",
+    "What drove the change in Revenue TD versus last year?",
+    "Is Revenue TD on track against its target?",
+    "Which Product Group has the lowest Revenue TD?",
+    "Show Revenue TD by Product Group.",
+    "What are the top 5 Product Group by Revenue TD?",
+    "Which Product Group has the highest Revenue TD?",
+    "Break down the change in Revenue TD by Product Group."
+   ]
+  },
+  {
+   "id": "Q2",
+   "text": "Which customers, regions and products drive growth, and how concentrated or at risk is revenue?",
+   "examples": [
+    "What is Top 10 Share % this year so far?",
+    "How does Top 10 Share % compare with last year?",
+    "Show Top 10 Share % by month this year against the same months last year.",
+    "What drove the change in Top 10 Share % versus last year?",
+    "Which Customer Name has the highest Top 10 Share %?",
+    "Show Top 10 Share % by Customer Name.",
+    "What are the top 5 Customer Name by Top 10 Share %?",
+    "Which Customer Name has the lowest Top 10 Share %?",
+    "Break down the change in Top 10 Share % by Customer Name.",
+    "Which Region has the highest Top 10 Share %?"
+   ]
+  },
+  {
+   "id": "Q3",
+   "text": "Do we deliver on time and in full, and where are the late deliveries?",
+   "examples": [
+    "What is OTIF % this year so far?",
+    "How does OTIF % compare with last year?",
+    "Show OTIF % by month this year against the same months last year.",
+    "What drove the change in OTIF % versus last year?",
+    "Is OTIF % on track against its target?",
+    "Which Warehouse Name has the lowest OTIF %?",
+    "Show OTIF % by Warehouse Name.",
+    "What are the top 5 Warehouse Name by OTIF %?",
+    "Which Warehouse Name has the highest OTIF %?",
+    "Break down the change in OTIF % by Warehouse Name."
+   ]
+  }
+ ]
+}

@@ -1,0 +1,12 @@
+{
+ "characters": 5056,
+ "limit": 10000,
+ "trims": [],
+ "kpis": 2,
+ "questions": 2,
+ "missingFromModel": [],
+ "warnings": [
+  "agentStyle.reportName is not set: the 'For full detail see ...' line is left out (no report name is invented)",
+  "no data window: the DATA section is generic"
+ ]
+}

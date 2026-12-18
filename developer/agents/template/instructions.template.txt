@@ -1,0 +1,44 @@
+ROLE
+{{role}}
+
+{{answer_style}}
+
+FIELD MAPPING (always use these model fields; never show them in an answer)
+{{field_mapping}}
+
+MEASURE RULES
+{{measure_rules}}
+
+BUSINESS QUESTIONS
+{{questions}}
+
+PERIOD RULES
+{{period_rules}}
+
+DATA
+{{data}}
+
+NUMBERS
+{{numbers}}
+
+WORDING RULES
+{{wording_rules}}
+
+DEFINITIONS
+{{glossary}}
+{{synonyms}}
+WORKFLOW
+{{workflow}}
+
+ANALYSIS PLAYBOOK
+{{playbook}}
+
+{{insights}}{{industry}}
+BROAD REQUESTS
+{{broad}}
+
+NOT AVAILABLE
+{{not_available}}
+
+LIMITS AND ERRORS
+{{limits}}

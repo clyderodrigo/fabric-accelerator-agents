@@ -1,0 +1,55 @@
+/// model_addons output for 'Sales and Customer Measures'. Append these measures inside that table, before its partition.
+/// Generated: do not hand-edit; change the catalogue and regenerate. Rule: v>=0 On track, v>=-2% Watch, else Off track.
+
+	/// Text 'vs PY' line for Revenue TD
+	measure 'Revenue TD vs PY Label' = VAR _v = [Revenue TD] VAR _p = [Revenue PY] VAR _d = DIVIDE ( _v - _p, ABS ( _p ) ) * 100 RETURN IF ( ISBLANK ( _v ) || ISBLANK ( _p ) || ISBLANK ( _d ), "No prior", IF ( _d >= 0, UNICHAR ( 9650 ) & " +", UNICHAR ( 9660 ) & " " & UNICHAR ( 8722 ) ) & FORMAT ( ABS ( _d ), "0.0" ) & "% vs PY" )
+		displayFolder: Grow
+		isHidden
+
+	/// Better / Worse / Flat vs PY for Revenue TD: PY direction and betterWhen only (colours the vs PY line, independent of status)
+	measure 'Revenue TD vs PY Dir' = VAR _v = [Revenue TD] VAR _p = [Revenue PY] VAR _d = _v - _p RETURN IF ( ISBLANK ( _v ) || ISBLANK ( _p ), BLANK (), IF ( _d = 0, "Flat", IF ( _d > 0, "Better", "Worse" ) ) )
+		displayFolder: Grow
+		isHidden
+
+	/// Target for Volume TD (assumed, marked with a diamond)
+	measure 'Volume TD Target' = [Volume PY] * 1.03
+		formatString: #,##0.0
+		displayFolder: Grow
+
+	/// Text 'vs PY' line for Volume TD
+	measure 'Volume TD vs PY Label' = VAR _v = [Volume TD] VAR _p = [Volume PY] VAR _d = DIVIDE ( _v - _p, ABS ( _p ) ) * 100 RETURN IF ( ISBLANK ( _v ) || ISBLANK ( _p ) || ISBLANK ( _d ), "No prior", IF ( _d >= 0, UNICHAR ( 9650 ) & " +", UNICHAR ( 9660 ) & " " & UNICHAR ( 8722 ) ) & FORMAT ( ABS ( _d ), "0.0" ) & "% vs PY" )
+		displayFolder: Grow
+		isHidden
+
+	/// Better / Worse / Flat vs PY for Volume TD: PY direction and betterWhen only (colours the vs PY line, independent of status)
+	measure 'Volume TD vs PY Dir' = VAR _v = [Volume TD] VAR _p = [Volume PY] VAR _d = _v - _p RETURN IF ( ISBLANK ( _v ) || ISBLANK ( _p ), BLANK (), IF ( _d = 0, "Flat", IF ( _d > 0, "Better", "Worse" ) ) )
+		displayFolder: Grow
+		isHidden
+
+	/// Status of Volume TD vs target: On track / Watch / Off track (favourable variance, watch band 2%)
+	measure 'Volume TD Status' = VAR _v = [Volume TD] VAR _t = [Volume TD Target] VAR _f = IF ( ISBLANK ( _v ) || ISBLANK ( _t ) || _t = 0, BLANK (), DIVIDE ( ( _v - _t ), ABS ( _t ) ) ) RETURN IF ( ISBLANK ( _f ), BLANK (), IF ( _f >= 0, "On track", IF ( _f >= -0.02, "Watch", "Off track" ) ) )
+		displayFolder: Grow
+
+	/// Text 'vs PY' line for Orders TD
+	measure 'Orders TD vs PY Label' = VAR _v = [Orders TD] VAR _p = [Orders PY] VAR _d = DIVIDE ( _v - _p, ABS ( _p ) ) * 100 RETURN IF ( ISBLANK ( _v ) || ISBLANK ( _p ) || ISBLANK ( _d ), "No prior", IF ( _d >= 0, UNICHAR ( 9650 ) & " +", UNICHAR ( 9660 ) & " " & UNICHAR ( 8722 ) ) & FORMAT ( ABS ( _d ), "0.0" ) & "% vs PY" )
+		displayFolder: Grow
+		isHidden
+
+	/// Better / Worse / Flat vs PY for Orders TD: PY direction and betterWhen only (colours the vs PY line, independent of status)
+	measure 'Orders TD vs PY Dir' = VAR _v = [Orders TD] VAR _p = [Orders PY] VAR _d = _v - _p RETURN IF ( ISBLANK ( _v ) || ISBLANK ( _p ), BLANK (), IF ( _d = 0, "Flat", IF ( _d > 0, "Better", "Worse" ) ) )
+		displayFolder: Grow
+		isHidden
+
+	/// Target for OTIF % (assumed, marked with a diamond)
+	measure 'OTIF % Target' = 0.95
+		formatString: 0.0%
+		displayFolder: Deliver
+
+	/// Status of OTIF % vs target: On track / Watch / Off track (favourable variance, watch band 2%)
+	measure 'OTIF % Status' = VAR _v = [OTIF %] VAR _t = [OTIF % Target] VAR _f = IF ( ISBLANK ( _v ) || ISBLANK ( _t ) || _t = 0, BLANK (), DIVIDE ( ( _v - _t ), ABS ( _t ) ) ) RETURN IF ( ISBLANK ( _f ), BLANK (), IF ( _f >= 0, "On track", IF ( _f >= -0.02, "Watch", "Off track" ) ) )
+		displayFolder: Deliver
+
+	/// Label of the Notes tooltip card
+	measure 'Notes Label' = UNICHAR ( 9432 ) & " Notes"
+		displayFolder: Report
+		isHidden
