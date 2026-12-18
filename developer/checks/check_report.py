@@ -93,6 +93,17 @@ def check(report, model_measures=None, catalogue=None, run_validator=False):
             ok(f"no truncation or clipping risk in {len(roles)} text items (width and height at the rendered size)")
     else:
         warn("no .meta/roles.json next to the report: truncation and typography were not checked")
+    # navigator label fit: a nav button spends 48 px on its icon and padding, the label needs text + 48 (stages[].shortName shortens a label)
+    if meta.exists():
+        clipped = [r for r in roles if r["role"] == "navigator pill" and r.get("template") == "nav_button" and r.get("text")
+                   and F.text_w(r["text"], r["size"], True) + 48 > r["w"] + 1]
+        seen_nav = set()
+        for r in clipped:
+            if (r["text"], r["w"]) not in seen_nav:
+                seen_nav.add((r["text"], r["w"]))
+                err(f"navigator label '{r['text']}' needs ~{round(F.text_w(r['text'], r['size'], True) + 48)}px (text + 48px for icon and padding), the button is {r['w']}px wide on page '{r['page']}': set stages[].shortName")
+        if not clipped and any(r["role"] == "navigator pill" and r.get("template") == "nav_button" for r in roles):
+            ok("navigator labels fit their buttons")
     # short labels must not be textboxes (a textbox shows a grey scrollbar tab when its text does not fit); sparklines need >= 45 px;
     # table columns must fit the table; no auto subtitles; every catalogue KPI is on the scorecard / overview
     if meta.exists():

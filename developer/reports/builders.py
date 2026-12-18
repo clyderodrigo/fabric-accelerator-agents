@@ -411,7 +411,7 @@ def detail_pages(ctx, R, W=1280, H=720, fs=1.0, nav_reserve=NAV_RESERVE, decorat
             key = f"detail:{stage['name']}:{q['id']}"
             page = R.page(key, disp, w=W, h=H)
             page.stage = stage["name"]
-            page.nav_label, page.nav_kind = stage["name"], "detail"
+            page.nav_label, page.nav_kind = stage_label(stage), "detail"
             dims = [(c["dimension"], c["attribute"]) for c in q.get("cutBy", [])]
             non_cal = [d for d in dims if not is_cal(ctx, *d)]
             seen, sl = set(), []
@@ -496,10 +496,18 @@ def stage_first_page_key(ctx, stage):
 BACK_W = 190
 
 
+NAV_PAD = 48     # a navigator button spends 48 px of its width on the icon and the padding: the label gets the rest
+
+
+def stage_label(st):
+    """Navigator label of a stage: stages[].shortName when the catalogue has one, else the stage name."""
+    return st.get("shortName") or st["name"]
+
+
 def nav_labels(ctx, kind, n_scorecard=1):
     """Button labels of the bottom navigator: stages only (one button per stage), plus Overview (hybrid) or Scorecard (combined).
     Never one button per detail page. A scorecard-only report has no stages: one button per scorecard page."""
-    stages = [st["name"] for st in ctx.cat["stages"] if st["questions"]]
+    stages = [stage_label(st) for st in ctx.cat["stages"] if st["questions"]]
     if kind == "hybrid":
         return ["Overview"] + stages
     if kind == "combined":
@@ -509,16 +517,29 @@ def nav_labels(ctx, kind, n_scorecard=1):
     return stages
 
 
+def nav_widths(labels, size, avail):
+    """Button widths of one page: each button is as wide as its label needs (text + NAV_PAD, at least 100, at most 240); the space that is left is
+    shared equally (a button never gets wider than 240). None when the labels do not fit the row at this size."""
+    need = [max(100, math.ceil(F.text_w(lb, size, True)) + NAV_PAD) for lb in labels]
+    gaps = (len(labels) - 1) * 8
+    if sum(need) + gaps > avail:
+        return None
+    extra = (avail - gaps - sum(need)) / max(1, len(labels))
+    return [min(240, int(n + extra)) for n in need]
+
+
 def nav_size(ctx, kind, n_scorecard=1):
-    """ONE navigator font size for the whole report (typography: one size per role): the largest size at which every button label,
-    the back button and the overview's 'Open <stage>' buttons fit."""
+    """ONE navigator font size for the whole report (typography: one size per role): the largest size (12 down to 10.5) at which every label gets a
+    button wide enough on the narrowest row (the row that also holds the back button), and the back button and the overview's
+    'Open <stage>' buttons fit. If the labels do not fit even at 10.5, the size stays 10.5 and the check reports the clipping (set stages[].shortName)."""
     labels = nav_labels(ctx, kind, n_scorecard)
-    n = max(1, len(labels))
     has_back = kind in ("hybrid", "combined")
-    bw = min(180, int((1232 - (n - 1) * 8) / n))
-    if has_back:
-        bw = min(bw, min(180, int((1232 - (BACK_W + 8) - (n - 1) * 8) / n)))
-    size = common_size(ctx, labels, bw - 48, 12, 10.5, True, "navigator")
+    avail = 1232 - ((BACK_W + 8) if has_back else 0)
+    size = 12
+    while size > 10.5 and nav_widths(labels, size, avail) is None:
+        size = round(size - 0.5, 2)
+    if nav_widths(labels, size, avail) is None:
+        ctx.warn("navigator: the stage labels do not fit one row at 10.5pt; set stages[].shortName: " + ", ".join(labels))
     if has_back:
         size = min(size, common_size(ctx, ["‹ Back to overview" if kind == "hybrid" else "‹ Back to scorecard"], BACK_W - 28, 12, 10.5, True, "back button"))
     if kind == "hybrid":
@@ -530,7 +551,7 @@ def nav_size(ctx, kind, n_scorecard=1):
 
 def add_navigation(ctx, R, kind):
     """Bottom navigator at y=676 on every visible page; a 'Back' button on detail pages of hybrid / combined. Runs after all pages exist.
-    One button per stage (+ Overview / Scorecard), one font size everywhere."""
+    One button per stage (+ Overview / Scorecard), one font size everywhere, each button as wide as its label needs."""
     vis = [p for p in R.pages if not p.tooltip]
     entries, back = [], None
     if kind == "hybrid":
@@ -541,16 +562,18 @@ def add_navigation(ctx, R, kind):
     elif kind == "scorecard":
         entries = [(p.nav_label, p.key) for p in vis]
     if kind != "scorecard":
-        entries += [(st["name"], stage_first_page_key(ctx, st["name"])) for st in ctx.cat["stages"] if st["questions"]]
+        entries += [(stage_label(st), stage_first_page_key(ctx, st["name"])) for st in ctx.cat["stages"] if st["questions"]]
     if len(vis) < 2:
         return
     size = ctx.nav_size
     for p in vis:
         has_back = bool(back) and getattr(p, "nav_kind", "") == "detail"
         avail = 1232 - ((BACK_W + 8) if has_back else 0)
-        bw = min(180, int((avail - (len(entries) - 1) * 8) / len(entries)))
+        ws = nav_widths([lb for lb, _ in entries], size, avail)
+        if ws is None:                                       # does not fit even at the smallest size: equal widths; the label-fit check reports it
+            ws = [int((avail - (len(entries) - 1) * 8) / len(entries))] * len(entries)
         x = 24
-        for label, key in entries:
+        for (label, key), bw in zip(entries, ws):
             active = label == getattr(p, "nav_label", None)
             p.nav_button(f"nav:{label}", x, NAV_Y, bw, NAV_H, label, hid("page:" + key), icon_for(label, active), size, active)
             x += bw + 8

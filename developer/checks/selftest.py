@@ -457,6 +457,31 @@ def main():
                  if "Scorecard" in json.loads((f.parents[2] / "page.json").read_text(encoding="utf-8")).get("displayName", "") and json.loads(f.read_text(encoding="utf-8"))["visual"]["visualType"] == "textbox"})
     eq("scorecard: 15 KPIs fill 3 rows of 5 (three tile rows)", len([r for r in roles_of(p15) if r["role"] == "scorecard tile title"]) == 15, True)
     eq("scorecard: the 15-KPI one-page report passes the checks", errors(check_report.check(p15, None, n_kpi_cat(15))) + errors(check_typography.check(p15)), [])
+    # ---- navigator labels: stages[].shortName, widths that follow the label, and the label-fit check ----
+    ln = json.loads(json.dumps(cat))
+    for sg, nm in zip(ln["stages"], ("Source and Suppliers", "Receive and Deliver", "Pay and Control")):
+        sg["name"] = nm
+    for pg in ("hybrid", "combined"):
+        lp2 = build_report.build_reports(ln, pg, tmp / ("navlong_" + pg), MMP)[0][1]
+        rl2 = roles_of(lp2)
+        eq(f"navigator ({pg}): long stage names get buttons wide enough (label-fit check passes)", [e for e in errors(check_report.check(lp2, None, ln)) if "navigator" in e], [])
+        eq(f"navigator ({pg}): still one size and one button per stage", len({r["size"] for r in rl2 if r["role"] == "navigator pill"}) == 1, True)
+    lx = json.loads(json.dumps(ln))
+    for sg, nm in zip(lx["stages"], ("Source and Suppliers Overview of Everything", "Receive and Deliver Everything Else", "Pay and Control Payables Ledger Totals")):
+        sg["name"] = nm
+    expect("navigator: stage names too long for one row even at 10.5pt are an ERROR (names stages[].shortName)",
+           errors(check_report.check(build_report.build_reports(lx, "combined", tmp / "navx", MMP)[0][1], None, lx)), "navigator label")
+    ln2 = json.loads(json.dumps(ln))
+    for sg in ln2["stages"]:
+        sg["shortName"] = sg["name"].split()[0]
+    sp2 = build_report.build_reports(ln2, "combined", tmp / "navshort", MMP)[0][1]
+    labels2 = {r["text"] for r in roles_of(sp2) if r["role"] == "navigator pill" and r.get("template") == "nav_button"}
+    eq("navigator: stages[].shortName is the button label, the page title keeps the full stage name",
+       {sg["shortName"] for sg in ln2["stages"]} <= labels2 and not any(sg["name"] in labels2 for sg in ln2["stages"]), True)
+    eq("navigator: a button is active on its own stage's pages (label = page nav label)", any(r["role"] == "navigator pill" for r in roles_of(sp2)), True)
+    rbad = json.loads((Path(str(hy) + ".meta") / "roles.json").read_text(encoding="utf-8")); next(r for r in rbad["roles"] if r["role"] == "navigator pill" and r.get("template") == "nav_button")["w"] = 60
+    bad7 = tmp / "navfit"; shutil.copytree(hy, bad7); (tmp / "navfit.meta").mkdir(); (tmp / "navfit.meta" / "roles.json").write_text(json.dumps(rbad), encoding="utf-8")
+    expect("navigator: a label wider than its button is an ERROR (names stages[].shortName)", errors(check_report.check(bad7, mm, cat)), "navigator label")
     failed = [n for n, ok in results if not ok]
     print(f"\n{len(results) - len(failed)}/{len(results)} self-tests passed")
     return 1 if failed else 0
