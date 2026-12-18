@@ -87,7 +87,7 @@ def header(ctx, R, page, title, slicers=(), s=1.0, fs=1.0, year=True, fallback=N
     x = W - 24 * s
     cal = ctx.cal
     items = []
-    if year:
+    if year and not cal.get("latestYear"):
         items.append(("year", cal["table"], cal["year"], "Year", 150 * s, ctx.cfg["defaultYear"]))
     for i, (dim, attr) in enumerate(slicers):
         tbl, col = C.bind_dimension(ctx.cat, dim, attr)
@@ -367,6 +367,11 @@ def chart_plan(ctx, kp, dims):
     cal = ctx.cal
     plan, seen = [], set()
     month_col = cal.get("monthLabel") or cal["month"]
+    quarter_col = cal.get("quarterLabel") or "Quarter"
+    if not cal.get("monthLabel"):
+        ctx.warn("calendar.monthLabel is not set: month axes would be numeric (1..12). Set reportStyle.calendar.monthLabel to a text column sorted by the month number")
+    if not cal.get("quarterLabel"):
+        ctx.warn("calendar.quarterLabel is not set: quarter axes would be numeric (1..4). Set reportStyle.calendar.quarterLabel to a text column sorted by the quarter number")
 
     def add(kind, k, tbl, col, label):
         key = (kind, k["name"], tbl, col)
@@ -379,7 +384,7 @@ def chart_plan(ctx, kp, dims):
         if is_cal(ctx, dim, attr):
             pool = [k for k in vals if k["kind"] != "contribution"]
             if pool:
-                col = month_col if attr == "Month" else (attr if attr in C.CALENDAR_ATTRS else month_col)
+                col = month_col if attr == "Month" else (quarter_col if attr == "Quarter" else (attr if attr in C.CALENDAR_ATTRS else month_col))
                 add("line", pool[j % len(pool)], cal["table"], col, attr)
         elif vals:
             tbl, col = C.bind_dimension(ctx.cat, dim, attr)

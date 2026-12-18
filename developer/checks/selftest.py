@@ -518,6 +518,23 @@ def main():
     eq("gen_measures snippet: no column-0 '///' line, so it can be pasted into a table file as is", [l for l in snip.split("\n") if l.startswith("///")], [])
     eq("gen_measures snippet: passes check_tmdl once inside a table", check_tmdl.check_text("table 'M'\n\n" + snip, "snippet"), [])
     eq("check_tmdl: a table description at column 0 followed by its table line passes", check_tmdl.check_text("/// KPI measures.\ntable 'M'\n\n\t/// d\n\tmeasure 'A' = 1\n", "x"), [])
+    # ---- 18 Dec (live run): label axes, table rows, badge text, latest-year filter ----
+    import glob as _g
+    cfgL = tmp / "labels.json"
+    cfgL.write_text(json.dumps({"reportStyle": {"calendar": {"table": "Calendar", "date": "Date", "year": "Year", "month": "Month", "monthLabel": "Month Name", "quarterLabel": "Quarter Label", "latestYear": "Is Latest Year"}}}), encoding="utf-8")
+    lab_dir = build_report.build_reports(cat, "combined", tmp / "lab", EX / "model_measures.json", config=cfgL)[0][1]
+    vis = [json.loads(Path(f).read_text(encoding="utf-8")) for f in _g.glob(str(lab_dir / "definition" / "pages" / "*" / "visuals" / "*" / "visual.json"))]
+    txt = json.dumps(vis)
+    eq("axes: month charts use the label column", '"Month Name"' in txt, True)
+    rj = json.loads((lab_dir / "definition" / "report.json").read_text(encoding="utf-8"))
+    eq("latestYear: one report-level filter on the 0/1 column, no hard-coded year", [f["field"]["Column"]["Property"] for f in rj["filterConfig"]["filters"]], ["Is Latest Year"])
+    eq("latestYear: the Year slicer is not drawn", '"Year"' in json.dumps([v for v in vis if v["visual"].get("visualType") == "slicer"]), False)
+    nol = build_report.build_reports(cat, "combined", tmp / "nolab", EX / "model_measures.json")
+    eq("axes: without label columns the build warns (numeric axes are never silent)", any("monthLabel" in w for w in nol[0][2].warnings), True)
+    eq("badge: 'Food and Beverage' shows as 'Food & Beverage', 'Chemicals' as 'Chemical'", (C.badge_label("Food and Beverage"), C.badge_label("Chemicals"), C.badge_label("X", "Own")), ("Food & Beverage", "Chemical", "Own"))
+    from common import pbir as _pb
+    import inspect as _ins
+    eq("tables: row count leaves 16 px spare (no vertical scrollbar)", "(h - 116) // 28" in _ins.getsource(_pb.Page.table), True)
     failed = [n for n, ok in results if not ok]
     print(f"\n{len(results) - len(failed)}/{len(results)} self-tests passed")
     return 1 if failed else 0

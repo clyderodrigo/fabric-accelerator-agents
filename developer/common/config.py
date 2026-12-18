@@ -8,7 +8,10 @@ REPO = DEV.parent                      # the builder repo root (read-only: only 
 
 REPORT_DEFAULTS = {
     "themeName": "Accelerator Glass",
-    "calendar": {"table": "Calendar", "date": "Date", "year": "Year", "month": "Month"},
+    "calendar": {"table": "Calendar", "date": "Date", "year": "Year", "month": "Month",
+                 "monthLabel": None,       # text column sorted by the month number ("Jan".."Dec"): month axes never use the number
+                 "quarterLabel": None,     # text column sorted by the quarter number ("Q1".."Q4")
+                 "latestYear": None},      # 0/1 column that is 1 for the latest year with data: report-level default filter (replaces the Year slicer)
     "defaultYear": None,                # e.g. 2026; None = no default year filter
     "logoFile": "logo_placeholder_white.png",   # slot: neutral placeholder; put a custom file in reports/assets/logo/ and set logoFile
     "industryLabel": None,              # None = catalogue industry

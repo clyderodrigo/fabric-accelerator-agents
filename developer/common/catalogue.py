@@ -127,7 +127,7 @@ def badge_label(industry, override=None):
     """'Chemicals' -> 'Chemical' (singular, per the style standard); override via reportStyle.industryBadge."""
     if override:
         return override
-    w = (industry or "").strip()
+    w = (industry or "").strip().replace(" and ", " & ")      # "Food and Beverage" -> "Food & Beverage" (display text only; item names keep 'and')
     return w[:-1] if w.endswith("s") and not w.endswith(("ss", "us", "ics")) else w
 
 

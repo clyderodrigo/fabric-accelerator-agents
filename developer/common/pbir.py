@@ -255,7 +255,7 @@ class Page:
         first_m = next(c for c in cols if c[0] == "m")
         sort = {"sort": [{"field": mfield(self.ent, first_m[1]), "direction": "Descending"}]}
         first_c = next(c for c in cols if c[0] == "col")
-        top = top or max(3, int((h - 100) // 28))                # measured in the service: title 54 + header 36 + 8 padding, rows 28 px: only whole rows
+        top = top or max(3, int((h - 116) // 28))                # measured in the service: title 54 + header 36 + 8 padding + 16 spare, rows 28 px: only whole rows, so no vertical scrollbar
 
         def post(v):
             no_subtitle(v)
@@ -379,6 +379,14 @@ class Report:
             shutil.copy(src, reg / img)
             items.append({"name": img, "path": img, "type": "Image"})
         rj["resourcePackages"].append({"name": "RegisteredResources", "type": "RegisteredResources", "items": items})
+        ly = self.cfg["calendar"].get("latestYear")
+        if ly:       # report-level default: latest year with data (a 0/1 column in the model), not a hard-coded year
+            ct = self.cfg["calendar"]["table"]
+            rj.setdefault("filterConfig", {}).setdefault("filters", []).append({
+                "name": hid("report:latestyear"), "field": cfield(ct, ly), "type": "Categorical",
+                "filter": {"Version": 2, "From": [{"Name": "c", "Entity": ct, "Type": 0}],
+                           "Where": [{"Condition": {"In": {"Expressions": [{"Column": {"Expression": {"SourceRef": {"Source": "c"}}, "Property": ly}}],
+                                                          "Values": [[{"Literal": {"Value": "1L"}}]]}}}]}})
         (out / "definition" / "report.json").write_text(json.dumps(rj, indent=2, ensure_ascii=False), encoding="utf-8")
         for p in self.pages:
             p.write(out)
