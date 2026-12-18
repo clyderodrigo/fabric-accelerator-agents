@@ -91,6 +91,7 @@ class Page:
         self.bg_image, self.bg_color, self.tooltip, self.hidden = bg_image, bg_color, tooltip, hidden
         self.name = hid("page:" + key)
         self.visuals, self.z, self.n = [], 0, 0
+        self.filters = []        # page-level filters (filterConfig in page.json)
 
     # ---- placement -------------------------------------------------------------------------------------------
     def _next(self, seed):
@@ -227,6 +228,14 @@ class Page:
             v["filterConfig"] = {"filters": [topn_filter(hid(f"{self.key}:{seed}:topn"), cat_ent, cat_col, self.ent, m, top)]}
         return self._p("bar", seed, x, y, w, h, "chart title", 12, title, dict(ent=self.ent, m=m, cat_ent=cat_ent, cat_col=cat_col, title=title, disp=disp, prec=prec), post)
 
+    def latest_year_filter(self):
+        """Page-level filter: Calendar[<latestYear column>] = 1 (the 0/1 column that marks the latest year with data in the model). No year is typed."""
+        ct, ly = self.report.cfg["calendar"]["table"], self.report.cfg["calendar"]["latestYear"]
+        self.filters.append({"name": hid(f"{self.key}:latestyear"), "field": cfield(ct, ly), "type": "Categorical",
+                             "filter": {"Version": 2, "From": [{"Name": "c", "Entity": ct, "Type": 0}],
+                                        "Where": [{"Condition": {"In": {"Expressions": [{"Column": {"Expression": {"SourceRef": {"Source": "c"}}, "Property": ly}}],
+                                                                       "Values": [[{"Literal": {"Value": "1L"}}]]}}}]}})
+
     def line(self, seed, x, y, w, h, cat_ent, cat_col, m, title, fmt=None):
         p = proj(mfield(self.ent, m), fmt=fmt)
 
@@ -281,6 +290,8 @@ class Page:
             bg["image"] = {"image": {"name": S(self.bg_image), "url": {"expr": {"ResourcePackageItem": {
                 "PackageName": "RegisteredResources", "PackageType": 1, "ItemName": self.bg_image}}}, "scaling": S("Fit")}}
         page["objects"] = {"background": [{"properties": bg}]}
+        if self.filters:
+            page["filterConfig"] = {"filters": self.filters}
         (pdir / "page.json").write_text(json.dumps(page, indent=2, ensure_ascii=False), encoding="utf-8")
         for v in self.visuals:
             self.report.mark_extension(v)
@@ -379,14 +390,6 @@ class Report:
             shutil.copy(src, reg / img)
             items.append({"name": img, "path": img, "type": "Image"})
         rj["resourcePackages"].append({"name": "RegisteredResources", "type": "RegisteredResources", "items": items})
-        ly = self.cfg["calendar"].get("latestYear")
-        if ly:       # report-level default: latest year with data (a 0/1 column in the model), not a hard-coded year
-            ct = self.cfg["calendar"]["table"]
-            rj.setdefault("filterConfig", {}).setdefault("filters", []).append({
-                "name": hid("report:latestyear"), "field": cfield(ct, ly), "type": "Categorical",
-                "filter": {"Version": 2, "From": [{"Name": "c", "Entity": ct, "Type": 0}],
-                           "Where": [{"Condition": {"In": {"Expressions": [{"Column": {"Expression": {"SourceRef": {"Source": "c"}}, "Property": ly}}],
-                                                          "Values": [[{"Literal": {"Value": "1L"}}]]}}}]}})
         (out / "definition" / "report.json").write_text(json.dumps(rj, indent=2, ensure_ascii=False), encoding="utf-8")
         for p in self.pages:
             p.write(out)

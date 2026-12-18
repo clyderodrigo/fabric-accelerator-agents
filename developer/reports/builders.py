@@ -87,7 +87,7 @@ def header(ctx, R, page, title, slicers=(), s=1.0, fs=1.0, year=True, fallback=N
     x = W - 24 * s
     cal = ctx.cal
     items = []
-    if year and not cal.get("latestYear"):
+    if year:
         items.append(("year", cal["table"], cal["year"], "Year", 150 * s, ctx.cfg["defaultYear"]))
     for i, (dim, attr) in enumerate(slicers):
         tbl, col = C.bind_dimension(ctx.cat, dim, attr)
@@ -322,7 +322,10 @@ def scorecard_pages(ctx, R, notes_obj=None, title=None, key="scorecard", nav=Fal
         name = f"{title or ctx.cat['process'] + ' Scorecard'}" + (f" {pi}" if len(plan) > 1 else "")
         page = R.page(f"{key}{pi}", name, w=W_, h=H_)
         page.nav_label, page.nav_kind = ("Scorecard" if (len(plan) == 1 or group_nav) else f"Scorecard {pi}"), "scorecard"
-        header(ctx, R, page, name)
+        ly = bool(ctx.cal.get("latestYear"))          # scorecard: latest year with data via a page filter (no Year slicer here); detail pages keep the slicer
+        if ly:
+            page.latest_year_filter()
+        header(ctx, R, page, name, year=not ly)
         inner = tw - SC_TEXT_INSET
         ks = [ctx.info[n] for _, names in rows for n in names]
         ps = role("status pill")[1]
@@ -592,7 +595,9 @@ def hybrid_pages(ctx, R, notes_obj=None):
     X = ctx.X
     ov = R.page("overview", f"{ctx.cat['process']} Overview", w=W_, h=H_)
     ov.nav_label, ov.nav_kind = "Overview", "overview"
-    header(ctx, R, ov, f"{ctx.cat['process']} Overview")
+    if ctx.cal.get("latestYear"):
+        ov.latest_year_filter()
+    header(ctx, R, ov, f"{ctx.cat['process']} Overview", year=not ctx.cal.get("latestYear"))
     ov.bg_color = "#F3F6FB"
     kp_stage = C.stage_kpis(ctx.cat, headline_only=True)
     stages = [(st["name"], [n for n in kp_stage[st["name"]] if ctx.info[n]["kind"] != "contribution"]) for st in ctx.cat["stages"] if st["questions"]]

@@ -20,11 +20,15 @@ from reports import builders  # noqa: E402
 KINDS = ("scorecard", "performance", "hybrid", "combined")
 
 
-def build_reports(catalogue, kind, out_dir, model_measures=None, addons_manifest=None, config=None, model_id=None, repo=None):
+def build_reports(catalogue, kind, out_dir, model_measures=None, addons_manifest=None, config=None, model_id=None, repo=None, as_of=None):
     cat = catalogue if isinstance(catalogue, dict) else C.load(catalogue)
     cfg = CFG.report_cfg(config)
     if model_id:
         cfg["modelId"] = model_id
+    if as_of and cfg.get("defaultYear") in (None, "latest"):
+        cfg["defaultYear"] = int(str(as_of)[:4])         # detail pages: the Year slicer starts on the year of the latest data date (read from the data by the caller, never typed)
+    elif cfg.get("defaultYear") == "latest":
+        raise SystemExit("defaultYear 'latest' needs --as-of YYYY-MM-DD (the latest data date, e.g. the model's As-of Date)")
     mm = C.read_model_measures(model_measures) if model_measures else None
     addons = set()
     if addons_manifest:
@@ -52,10 +56,11 @@ def main(argv=None):
     ap.add_argument("--addons-manifest")
     ap.add_argument("--config")
     ap.add_argument("--model-id")
+    ap.add_argument("--as-of", help="latest data date YYYY-MM-DD (e.g. the model's As-of Date): the detail pages' Year slicer defaults to its year")
     ap.add_argument("--builder-repo", dest="builder_repo", help="path of the builder repo (templates/report is read from it)")
     ap.add_argument("--his-repo", dest="builder_repo", help=argparse.SUPPRESS)      # old name, kept as a hidden alias
     a = ap.parse_args(argv)
-    build_reports(a.catalogue, a.kind, a.out_dir, a.model_measures, a.addons_manifest, a.config, a.model_id, a.builder_repo)
+    build_reports(a.catalogue, a.kind, a.out_dir, a.model_measures, a.addons_manifest, a.config, a.model_id, a.builder_repo, a.as_of)
 
 
 if __name__ == "__main__":

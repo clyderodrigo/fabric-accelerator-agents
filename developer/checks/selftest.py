@@ -526,9 +526,16 @@ def main():
     vis = [json.loads(Path(f).read_text(encoding="utf-8")) for f in _g.glob(str(lab_dir / "definition" / "pages" / "*" / "visuals" / "*" / "visual.json"))]
     txt = json.dumps(vis)
     eq("axes: month charts use the label column", '"Month Name"' in txt, True)
-    rj = json.loads((lab_dir / "definition" / "report.json").read_text(encoding="utf-8"))
-    eq("latestYear: one report-level filter on the 0/1 column, no hard-coded year", [f["field"]["Column"]["Property"] for f in rj["filterConfig"]["filters"]], ["Is Latest Year"])
-    eq("latestYear: the Year slicer is not drawn", '"Year"' in json.dumps([v for v in vis if v["visual"].get("visualType") == "slicer"]), False)
+    pg = {}
+    for f in _g.glob(str(lab_dir / "definition" / "pages" / "*" / "page.json")):
+        d = json.loads(Path(f).read_text(encoding="utf-8")); pg[d["displayName"]] = d
+    withf = sorted(n for n, d in pg.items() if "filterConfig" in d)
+    eq("latestYear: only the scorecard page carries the 0/1 filter, on the configured column, no typed year", (withf, [f["field"]["Column"]["Property"] for f in pg[withf[0]]["filterConfig"]["filters"]]), ([n for n in pg if n.endswith("Scorecard")], ["Is Latest Year"]))
+    eq("latestYear: no report-level filter", "filterConfig" in json.loads((lab_dir / "definition" / "report.json").read_text(encoding="utf-8")), False)
+    sl = lambda pn: [json.dumps(v) for v in vis if v["visual"].get("visualType") == "slicer" and "Year" in json.dumps(v)]
+    eq("latestYear: scorecard has no Year slicer, detail pages keep it", (any(Path(f).parent.parent.name == pg[withf[0]]["name"] for f in _g.glob(str(lab_dir / "definition" / "pages" / "*" / "visuals" / "*" / "visual.json")) if '"Year"' in Path(f).read_text(encoding="utf-8") and '"slicer"' in Path(f).read_text(encoding="utf-8")), len(sl(None)) > 0), (False, True))
+    asof_dir = build_report.build_reports(cat, "combined", tmp / "asof", EX / "model_measures.json", config=cfgL, as_of="2026-12-18")[0][1]
+    eq("as-of: the detail pages' Year slicer defaults to the as-of year (2026), not a typed value", "2026L" in "".join(Path(f).read_text(encoding="utf-8") for f in _g.glob(str(asof_dir / "definition" / "pages" / "*" / "visuals" / "*" / "visual.json"))), True)
     nol = build_report.build_reports(cat, "combined", tmp / "nolab", EX / "model_measures.json")
     eq("axes: without label columns the build warns (numeric axes are never silent)", any("monthLabel" in w for w in nol[0][2].warnings), True)
     eq("badge: 'Food and Beverage' shows as 'Food & Beverage', 'Chemicals' as 'Chemical'", (C.badge_label("Food and Beverage"), C.badge_label("Chemicals"), C.badge_label("X", "Own")), ("Food & Beverage", "Chemical", "Own"))
