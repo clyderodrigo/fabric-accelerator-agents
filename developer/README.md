@@ -65,6 +65,7 @@ else Off track; BLANK when value or target is blank or zero. A target is emitted
 ## Checks
 `checks/selftest.py` (157 cases; includes status rule higher/lower-is-better incl. the Volume TD +5.4% case, vs PY direction, share-KPI-by-dimension, data labels off, missing navigator): theme missing, truncation, two sizes of one role on a page, role above standard, unknown measure bound,
 instructions over 10,000 chars, `Q1` missing while `Q10` exists (the builder's substring check passes that), KPI missing from glossary, ANSWER STYLE altered.
+`checks/check_tmdl.py` (also `run_all.py --model-dir <model folder>`) rejects TMDL text the service refuses to import: a `///` description followed by an empty line, or a column-0 `///` line that does not describe a top-level object. `gen_measures.py` no longer writes header comments into the snippet or the merged table.
 `run_all.py --validator` also runs `powerbi-report-author validate` (0 errors on all generated reports; the two warnings left are the expected
 API-form connection string and the unreachable schema URL, so JSON-schema validation itself was skipped offline).
 

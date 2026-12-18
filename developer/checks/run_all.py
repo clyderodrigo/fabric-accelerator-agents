@@ -1,6 +1,6 @@
 """Run every standalone check for one build output.
 
-  python developer/checks/run_all.py --catalogue C [--model-measures M] [--reports <dir with report folders>] [--instructions instructions.md] [--datasource datasource.selected.json]
+  python developer/checks/run_all.py --catalogue C [--model-measures M] [--reports <dir with report folders>] [--instructions instructions.md] [--datasource datasource.selected.json] [--model-dir <model folder>]
 Exit code 1 if any check reports an ERROR. Does not touch scripts/check_build.py (run that too).
 """
 import argparse
@@ -10,17 +10,22 @@ from pathlib import Path
 DEV = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(DEV))
 from common import catalogue as C  # noqa: E402
-from checks import check_report, check_typography, check_agent, list_bindings  # noqa: E402
+from checks import check_report, check_typography, check_agent, list_bindings, check_tmdl  # noqa: E402
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--catalogue", required=True); ap.add_argument("--model-measures"); ap.add_argument("--reports"); ap.add_argument("--instructions"); ap.add_argument("--datasource")
-    ap.add_argument("--validator", action="store_true"); ap.add_argument("--max-chars", type=int, default=10000); ap.add_argument("--config")
+    ap.add_argument("--validator", action="store_true"); ap.add_argument("--max-chars", type=int, default=10000); ap.add_argument("--config"); ap.add_argument("--model-dir", help="folder with the model TMDL files (definition/)")
     a = ap.parse_args(argv)
     cat = C.load(a.catalogue)
     mm = C.read_model_measures(a.model_measures) if a.model_measures else None
     errors = 0
+    if a.model_dir:
+        print(f"== model TMDL: {a.model_dir}")
+        for lvl, m in check_tmdl.check(a.model_dir):
+            print(f"  [tmdl] {lvl:5} {m}")
+            errors += lvl == "ERROR"
     if a.reports:
         for rep in sorted(p for p in Path(a.reports).iterdir() if p.is_dir() and not p.name.endswith(".meta")):
             print(f"== report: {rep.name}")

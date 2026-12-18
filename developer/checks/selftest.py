@@ -14,7 +14,7 @@ sys.path.insert(0, str(DEV))
 from common import catalogue as C, fmt as F  # noqa: E402
 from reports import build_report  # noqa: E402
 from agents import gen_instructions  # noqa: E402
-from checks import check_report, check_typography, check_agent, list_bindings  # noqa: E402
+from checks import check_report, check_typography, check_agent, list_bindings, check_tmdl  # noqa: E402
 from model_addons.gen_measures import status_word, vs_dir_word, vs_label_text, status_dax, dir_dax  # noqa: E402
 
 EX = DEV / "examples" / "chemical_sales"
@@ -502,6 +502,22 @@ def main():
     rbad = json.loads((Path(str(hy) + ".meta") / "roles.json").read_text(encoding="utf-8")); next(r for r in rbad["roles"] if r["role"] == "navigator pill" and r.get("template") == "nav_button")["w"] = 60
     bad7 = tmp / "navfit"; shutil.copytree(hy, bad7); (tmp / "navfit.meta").mkdir(); (tmp / "navfit.meta" / "roles.json").write_text(json.dumps(rbad), encoding="utf-8")
     expect("navigator: a label wider than its button is an ERROR (names stages[].shortName)", errors(check_report.check(bad7, mm, cat)), "navigator label")
+    # ---- TMDL: the merged measures table never gets column-0 '///' header lines (service error 'Unexpected line type: Empty') ----
+    import model_addons.gen_measures as _gm2
+    hdr = "/// model_addons output for 'M'. Append these measures inside that table, before its partition.\n/// Generated: do not hand-edit.\n\n\t/// Target for X\n\tmeasure 'X Target' = 1\n\t\tformatString: 0\n"
+    base = "table 'M'\n\n\tmeasure 'X' = 1\n\t\tformatString: 0\n\n\tpartition 'M' = calculated\n\t\tmode: import\n"
+    merged = _gm2.insert_into_table(base, hdr)
+    eq("gen_measures merge: no column-0 '///' line in the merged table", [l for l in merged.split("\n") if l.startswith("///")], [])
+    eq("gen_measures merge: the indented measure description and the measure are kept", "\t/// Target for X\n\tmeasure 'X Target' = 1" in merged, True)
+    eq("check_tmdl: the merged table passes", check_tmdl.check_text(merged, "merged"), [])
+    old_style = base.replace("\tpartition", hdr + "\n\tpartition")
+    expect("check_tmdl: the old merge (header lines kept) is an ERROR", errors(check_tmdl.check_text(old_style, "old")), "Empty")
+    expect("check_tmdl: a '///' line followed by an empty line is an ERROR", errors(check_tmdl.check_text("table 'M'\n\n\t/// d\n\n\tmeasure 'A' = 1\n", "x")), "empty line")
+    expect("check_tmdl: a column-0 '///' line that does not describe a top-level object is an ERROR", errors(check_tmdl.check_text("/// note\nmeasure 'A' = 1\n", "x")), "top-level")
+    snip = _gm2.generate(cat, mm)["tmdl"]
+    eq("gen_measures snippet: no column-0 '///' line, so it can be pasted into a table file as is", [l for l in snip.split("\n") if l.startswith("///")], [])
+    eq("gen_measures snippet: passes check_tmdl once inside a table", check_tmdl.check_text("table 'M'\n\n" + snip, "snippet"), [])
+    eq("check_tmdl: a table description at column 0 followed by its table line passes", check_tmdl.check_text("/// KPI measures.\ntable 'M'\n\n\t/// d\n\tmeasure 'A' = 1\n", "x"), [])
     failed = [n for n, ok in results if not ok]
     print(f"\n{len(results) - len(failed)}/{len(results)} self-tests passed")
     return 1 if failed else 0

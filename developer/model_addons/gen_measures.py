@@ -154,9 +154,10 @@ def generate(cat, model_measures=None, cfg=None):
             emit(sname, status_dax(n, tname, str(k.get("betterWhen", "Higher")).lower().startswith("lower"), band), folder, None,
                  f"Status of {n} vs target: On track / Watch / Off track (favourable variance, watch band {int(band * 100)}%)")
     emit("Notes Label", 'UNICHAR ( 9432 ) & " Notes"', "Report", None, "Label of the Notes tooltip card", hidden=True)
-    header = (f"/// model_addons output for '{C.measures_table(cat)}'. Append these measures inside that table, before its partition.\n"
-              f"/// Generated: do not hand-edit; change the catalogue and regenerate. Rule: v>=0 On track, v>=-{int(band * 100)}% Watch, else Off track.\n")
-    return {"tmdl": header + "\n" + "\n\n".join(blocks) + "\n", "emitted": emitted, "skipped": skipped, "assumptions": assumptions}
+    # No header comment in the snippet: a column-0 '///' line inside a table file makes the service fail the import ('Unexpected line type: Empty').
+    # The rule text goes to ASSUMPTIONS.md instead.
+    assumptions.append(f"Generated measures ('{C.measures_table(cat)}'): do not hand-edit, change the catalogue and regenerate. Status rule: v>=0 On track, v>=-{int(band * 100)}% Watch, else Off track.")
+    return {"tmdl": "\n\n".join(blocks) + "\n", "emitted": emitted, "skipped": skipped, "assumptions": assumptions}
 
 
 def add_descriptions(tmdl_text, cat):
@@ -187,8 +188,20 @@ def add_descriptions(tmdl_text, cat):
     return "\n".join(out), rep
 
 
+def strip_column0_comments(snippet_body):
+    """The snippet file starts with two '///' header lines at column 0. Inside a table file they are a description with no object to
+    describe (the service fails the import: 'Unexpected line type: Empty'), so they are never merged. Indented '///' lines (the
+    measure descriptions) stay."""
+    lines = snippet_body.split("\n")
+    out = [l for l in lines if not l.startswith("///")]
+    while out and out[0].strip() == "":
+        out.pop(0)
+    return "\n".join(out)
+
+
 def insert_into_table(tmdl_text, snippet_body):
-    """Insert the generated measures before the table's partition (copy-then-fill; returns new text)."""
+    """Insert the generated measures before the table's partition (copy-then-fill; returns new text). Column-0 '///' header lines are dropped."""
+    snippet_body = strip_column0_comments(snippet_body)
     m = re.search(r"^\tpartition ", tmdl_text, re.M)
     if not m:
         return tmdl_text.rstrip("\n") + "\n\n" + snippet_body
