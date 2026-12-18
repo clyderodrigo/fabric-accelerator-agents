@@ -540,6 +540,15 @@ def main():
     byy = [json.loads(Path(f).read_text(encoding="utf-8")) for f in _g.glob(str(lab_dir / "definition" / "pages" / "*" / "visuals" / "*" / "visual.json"))]
     eq("by-Year charts: the Year slicer is set to NoFilter on every by-Year line chart, on pages that have both", all(i["type"] == "NoFilter" for _, v in ynf for i in v), True)
     eq("by-Year charts: the scorecard (no Year slicer) has no interactions", [n for n, _ in ynf if n.endswith("Scorecard")], [])
+    mx = json.loads((Path(str(lab_dir) + ".meta") / "roles.json").read_text(encoding="utf-8")).get("monthAxes", [])
+    from common import pbir as _pb2
+    eq("month charts: every month chart is at least as wide as twelve labels need (no rotation, no scrollbar)", (len(mx) > 0, all(a["w"] >= a["need"] for a in mx)), (True, True))
+    eq("month charts: check_typography passes on the generated report", [x for x in check_typography.check(lab_dir) if x[0] == "ERROR"], [])
+    bad = Path(str(lab_dir) + ".meta") / "roles.json"
+    doc_bad = json.loads(bad.read_text(encoding="utf-8")); doc_bad["monthAxes"] = [{"page": "P", "chart": "C by Month", "w": 298, "need": 409}]
+    tb = tmp / "badmonth"; (Path(str(tb) + ".meta")).mkdir(parents=True, exist_ok=True); (Path(str(tb) + ".meta") / "roles.json").write_text(json.dumps(doc_bad), encoding="utf-8")
+    expect("month charts: a 298 px month chart is an ERROR", errors(check_typography.check(tb)), "twelve month labels")
+    eq("month charts: label font 9pt on the month axis", all(("9D" in json.dumps(v["visual"]["objects"]["categoryAxis"]) ) for v in vis if v["visual"].get("visualType") == "lineChart" and "Month Name" in json.dumps(v)), True)
     nol = build_report.build_reports(cat, "combined", tmp / "nolab", EX / "model_measures.json")
     eq("axes: without label columns the build warns (numeric axes are never silent)", any("monthLabel" in w for w in nol[0][2].warnings), True)
     eq("badge: 'Food and Beverage' shows as 'Food & Beverage', 'Chemicals' as 'Chemical'", (C.badge_label("Food and Beverage"), C.badge_label("Chemicals"), C.badge_label("X", "Own")), ("Food & Beverage", "Chemical", "Own"))

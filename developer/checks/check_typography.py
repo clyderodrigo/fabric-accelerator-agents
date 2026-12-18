@@ -41,6 +41,9 @@ def check(report):
     for (scope, role), sizes in per.items():
         if len(sizes) > 1:
             out.append(("ERROR", f"{role}: {sorted(sizes)} on {'the report' if scope == 'report' else 'page ' + repr(scope)} (one size per role)"))
+    for ax in doc.get("monthAxes", []):
+        if ax["w"] < ax["need"]:
+            out.append(("ERROR", f"month chart '{ax['chart']}' on '{ax['page']}' is {ax['w']} px wide; twelve month labels need {ax['need']} px (they would rotate or scroll)"))
     if not any(l == "ERROR" for l, _ in out):
         out.append(("OK", f"{len(doc['roles'])} text items: every role within standard, one size per role per page"))
     seen = set()

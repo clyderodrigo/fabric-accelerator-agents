@@ -247,8 +247,16 @@ class Page:
         def post(v):
             no_subtitle(v)
             v["visual"]["objects"]["labels"] = [{"properties": {"show": B(False)}}]
-        v = self._p("line", seed, x, y, w, h, "chart title", 12, title, dict(cat_ent=cat_ent, cat_col=cat_col, color="#113F79", title=title, y_projection=p), post)
         cal = self.report.cfg["calendar"]
+        is_month = cat_ent == cal["table"] and cat_col in (cal.get("monthLabel"), cal.get("month"))
+        if is_month:
+            def post_m(v, _p=post):
+                _p(v)
+                for o in v["visual"]["objects"]["categoryAxis"]:
+                    o["properties"]["fontSize"] = {"expr": {"Literal": {"Value": f"{MONTH_FONT}D"}}}     # 9pt: twelve labels side by side without rotation
+            post = post_m
+            self.report.month_axes.append({"page": self.display, "chart": title, "w": round(w), "need": month_axis_need(w)})
+        v = self._p("line", seed, x, y, w, h, "chart title", 12, title, dict(cat_ent=cat_ent, cat_col=cat_col, color="#113F79", title=title, y_projection=p), post)
         if cat_ent == cal["table"] and cat_col == cal["year"]:
             self.by_year.append(v["name"])
         return v
@@ -311,6 +319,15 @@ class Page:
             (vd / "visual.json").write_text(json.dumps(v, indent=2, ensure_ascii=False), encoding="utf-8")
 
 
+MONTH_FONT = 9
+MONTH_LABELS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+
+
+def month_axis_need(_w=None):
+    """Chart width (px) 12 month labels need side by side: widest label at MONTH_FONT + 10 px gap each, + 56 px for the value axis and padding."""
+    return round(12 * (max(F.text_w(m, MONTH_FONT) for m in MONTH_LABELS) + 10) + 56)
+
+
 def no_subtitle(v):
     """Charts and tables get no auto subtitle ('<measure> by <column>'): the service adds one when the property is missing."""
     v["visual"].setdefault("visualContainerObjects", {})["subTitle"] = [{"properties": {"show": B(False)}}]
@@ -342,6 +359,7 @@ class Report:
     def __init__(self, name, cfg, repo, assets, measures_table="Measures"):
         self.name, self.cfg, self.repo, self.assets = name, cfg, Path(repo), assets
         self.pages, self.roles, self.images, self.icons = [], [], set(), set()
+        self.month_axes = []     # month charts: width, labels, width needed for all categories without rotation or a scrollbar (checks/check_typography.py)
         self.ent = measures_table
         self.ext = {}            # name -> {"dax", "type", "folder", "kpi", "role"}
 
@@ -420,6 +438,6 @@ class Report:
         (out / "definition" / "pages" / "pages.json").write_text(json.dumps(pj, indent=2), encoding="utf-8")
         meta = Path(str(out) + ".meta")
         meta.mkdir()
-        (meta / "roles.json").write_text(json.dumps({"fontScale": 1.0, "roles": self.roles}, indent=1, ensure_ascii=False), encoding="utf-8")
+        (meta / "roles.json").write_text(json.dumps({"fontScale": 1.0, "roles": self.roles, "monthAxes": self.month_axes}, indent=1, ensure_ascii=False), encoding="utf-8")
         (meta / "report_measures.json").write_text(json.dumps(self.ext, indent=1, ensure_ascii=False), encoding="utf-8")
         return out

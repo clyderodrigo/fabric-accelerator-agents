@@ -214,6 +214,7 @@ def tile_fill(k):
 # ---------------------------------------------------------------------------------------------------------------
 # Scorecard (1280x720): one flat grid of fixed-width glass tiles, 5 columns, wraps to the next row; tiles fill the page height evenly
 # ---------------------------------------------------------------------------------------------------------------
+MONTH_W = 1.8         # width of a month chart relative to the other charts in a one-row page
 ONE_PAGE_MAX = 15      # up to 15 headline KPIs go on ONE scorecard page: 5 columns x 3 rows
 HEAD, TH_MIN, SPARK_MIN = 30, 150, 45   # stage heading band, smallest tile height (leaves a 45 px sparkline), smallest sparkline
 SC_TEXT_INSET = 16                       # scorecard tile title box: 10 px left padding + 6 px right padding (a tile with a status pill adds the pill width: pill_w + 8)
@@ -470,15 +471,27 @@ def detail_pages(ctx, R, W=1280, H=720, fs=1.0, nav_reserve=NAV_RESERVE, decorat
             cols_n = 1 if ncharts == 1 else (ncharts if have_table else 2)
             cell_w = (W - 2 * m - (cols_n - 1) * g) / max(1, cols_n)
             cell_h = (ch_bottom - cy0 - (rows_n - 1) * g) / max(1, rows_n)
+            cal_ = ctx.cal
+            month_cols = {c for c in (cal_.get("monthLabel"), cal_.get("month")) if c}
+            wts = [MONTH_W if (kk == "line" and cc in month_cols and tt == cal_["table"]) else 1.0 for kk, _, tt, cc, _ in plan]
+            row_cells = None
+            if rows_n == 1 and ncharts > 1 and any(w_ != 1.0 for w_ in wts):          # one row of charts: a month chart gets a wider cell (twelve labels need ~410 px)
+                tot = (W - 2 * m - (ncharts - 1) * g)
+                ws_ = [tot * w_ / sum(wts) for w_ in wts]
+                xs_ = [m + sum(ws_[:j]) + j * g for j in range(ncharts)]
+                row_cells = list(zip(xs_, ws_))
             for i, (kind_, k, tbl, col, label) in enumerate(plan):
                 x, y = m + (i % cols_n) * (cell_w + g), cy0 + (i // cols_n) * (cell_h + g)
+                cell_w_i = cell_w
+                if row_cells:
+                    x, cell_w_i = row_cells[i]
                 disp_u, prec, fmt = EXT.label_formats(k)
                 if kind_ == "bar":
                     ttl = chart_title(k, label)
-                    top = max(3, min(8, int((cell_h - 80 - 20 * (title_lines(ttl, cell_w) - 1)) // 30)))          # as many bars as fit without a scrollbar (title + axis ~80 px, +20 for a second title line)
-                    page.bar(f"c{i}", x, y, cell_w, cell_h, tbl, col, k["value"], ttl, disp_u, prec, fmt, top)
+                    top = max(3, min(8, int((cell_h - 80 - 20 * (title_lines(ttl, cell_w_i) - 1)) // 30)))          # as many bars as fit without a scrollbar (title + axis ~80 px, +20 for a second title line)
+                    page.bar(f"c{i}", x, y, cell_w_i, cell_h, tbl, col, k["value"], ttl, disp_u, prec, fmt, top)
                 else:
-                    page.line(f"c{i}", x, y, cell_w, cell_h, tbl, col, k["value"], chart_title(k, label), fmt)
+                    page.line(f"c{i}", x, y, cell_w_i, cell_h, tbl, col, k["value"], chart_title(k, label), fmt)
             if have_table:
                 dim, attr = non_cal[0]
                 tcols = [("col", *C.bind_dimension(ctx.cat, dim, attr), attr)]
