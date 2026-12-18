@@ -16,7 +16,7 @@ from checks import check_report, check_typography, check_agent, list_bindings  #
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--catalogue", required=True); ap.add_argument("--model-measures"); ap.add_argument("--reports"); ap.add_argument("--instructions"); ap.add_argument("--datasource")
-    ap.add_argument("--validator", action="store_true"); ap.add_argument("--max-chars", type=int, default=10000)
+    ap.add_argument("--validator", action="store_true"); ap.add_argument("--max-chars", type=int, default=10000); ap.add_argument("--config")
     a = ap.parse_args(argv)
     cat = C.load(a.catalogue)
     mm = C.read_model_measures(a.model_measures) if a.model_measures else None
@@ -30,7 +30,7 @@ def main(argv=None):
                     errors += lvl == "ERROR"
     if a.instructions:
         print(f"== agent: {Path(a.instructions).name}")
-        for lvl, m in check_agent.check(Path(a.instructions).read_text(encoding="utf-8"), cat, mm, a.max_chars):
+        for lvl, m in check_agent.check(Path(a.instructions).read_text(encoding="utf-8"), cat, mm, a.max_chars, check_agent.configured_report_name(a.config)):
             print(f"  [agent] {lvl:5} {m}")
             errors += lvl == "ERROR"
     if a.instructions and a.datasource:

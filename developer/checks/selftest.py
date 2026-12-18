@@ -410,6 +410,53 @@ def main():
     ca = json.loads(json.dumps(cat)); ka = next(k for k in ca["kpis"] if f"{k['name']} Target" not in mm and not k.get("targetValue") and not k.get("targetExpression") and not k.get("targetMeasure"))
     ka.update(targetValue=0.5, targetIsAssumed=True, targetRationale="the plan asks for half")
     eq("targetRationale: the one-line reason lands in ASSUMPTIONS", any(ka["name"] in a and "because the plan asks for half" in a for a in _gm.generate(ca, mm)["assumptions"]), True)
+    # ---- round 3 (18 Dec): reportName in check_agent, non-GUID ids, measure descriptions, headline definitions survive, one-page scorecard ----
+    rn = "Sales & Customer Scorecard x Performance"
+    tx_ok = tw.replace("the Sales & Customer report", rn)
+    eq("check_agent: the configured report name (even one that ends in 'Scorecard x Performance') is allowed", [e for e in errors(check_agent.check(tx_ok, cat, mm, 10000, rn)) if "report name" in e], [])
+    eq("check_agent: the same text without a configured name is still flagged", any("report name" in e for e in errors(check_agent.check(tx_ok, cat, mm, 10000, None))), True)
+    expect("check_agent: a '<report name>' placeholder is flagged even when a name is configured", errors(check_agent.check(tw + "\nSee <report name>.", cat, mm, 10000, rn)), "placeholder")
+    other = tw.replace("the Sales & Customer report", "Sales Scorecard x Performance")
+    expect("check_agent: a name built from the catalogue title that is not the configured one is flagged", errors(check_agent.check(other, cat, mm, 10000, rn)), "built from the catalogue title")
+    with tempfile.TemporaryDirectory() as td2:
+        tdir2 = Path(td2) / "tables"; tdir2.mkdir()
+        (tdir2 / "M.tmdl").write_text("table M\n\tmeasure 'Revenue TD' = 1\n\t\tformatString: #,##0.0\n", encoding="utf-8")
+        dn = H5.from_tmdl(tdir2, "dry-run-id-12", "dry-run-id-2", "My Model"); dn2 = H5.from_tmdl(tdir2, "dry-run-id-12", "dry-run-id-2", "My Model")
+        eq("select_datasource: a non-GUID id is kept as it is, element ids stay stable", dn["artifactId"] == "dry-run-id-12" and dn["workspaceId"] == "dry-run-id-2" and dn == dn2 and len(dn["elements"][0]["id"]) == 36, True)
+    # descriptions: the catalogue definition becomes the measure description, an existing one is never overwritten
+    tm = "table M\n\n\t/// Own text.\n\tmeasure 'Revenue TD' = 1\n\t\tformatString: 0\n\n\tmeasure 'OTIF %' = 2\n\t\tformatString: 0\n\n\tmeasure Unlisted = 3\n"
+    new_t, drep = _gm.add_descriptions(tm, cat)
+    d_otif = " ".join(next(k for k in cat["kpis"] if k["name"] == "OTIF %")["definition"].split())
+    eq("descriptions: added where missing, kept where present, other measures untouched", ("\t/// " + d_otif + "\n\tmeasure 'OTIF %'") in new_t and "\t/// Own text.\n\tmeasure 'Revenue TD'" in new_t and "Unlisted" not in " ".join(drep["added"]), True)
+    eq("descriptions: the report names added / kept / kept-but-different", (drep["added"], drep["kept"], drep["kept_different"]), (["OTIF %"], ["Revenue TD"], ["Revenue TD"]))
+    # headline definitions survive in the 36-KPI test, and non-headline KPIs are pointed to the model descriptions
+    names_all = [x[0] for x in rb["report"]["trims"]]
+    eq("36 KPIs: headline KPIs keep a definition line", all((f"{k['name']}: " in rb["text"]) for k in bc["kpis"] if k["headline"]) and rb["report"]["headlineDefinitions"] in ("full", "shortened"), True)
+    eq("36 KPIs: one line says the non-headline definitions are in the model descriptions", "is in its model measure description" in rb["text"], True)
+    eq("36 KPIs: dropping headline definitions is only the LAST RESORT step", all("LAST RESORT" not in x for x in names_all) and [x for x in GI.generate(bc, None, None, dict(cfg_e, maxChars=8850))["report"]["trims"]][-1][0].startswith("LAST RESORT"), True)
+    # one-page scorecard: up to 15 headline KPIs = 5 columns x 3 rows on ONE page, above that two pages
+    def n_kpi_cat(n_head):
+        c2 = json.loads(json.dumps(cat)); base = c2["kpis"][0]
+        c2["kpis"] = []; mm_names = []
+        for i in range(n_head):
+            k = json.loads(json.dumps(base)); k["name"] = f"KPI {i + 1:02d}"; k["valueMeasure"] = base["name"]; k["headline"] = True; k.pop("specialisation", None)
+            c2["kpis"].append(k)
+        for si, stg in enumerate(c2["stages"]):
+            for q in stg["questions"]:
+                q["kpis"] = []
+        for i, k in enumerate(c2["kpis"]):
+            c2["stages"][i % len(c2["stages"])]["questions"][0]["kpis"].append(k["name"])
+        return c2
+    for n_h, want_pages in ((15, 1), (24, 2)):
+        pth = build_report.build_reports(n_kpi_cat(n_h), "scorecard", tmp / f"one{n_h}", MMP)[0][1]
+        n_sc_pages = len([r for r in {(r["page"]) for r in roles_of(pth) if r["role"] == "scorecard tile title"}])
+        cnt = len([r for r in roles_of(pth) if r["role"] == "scorecard tile title"])
+        eq(f"scorecard: {n_h} headline KPIs -> {want_pages} page(s), every tile present", (n_sc_pages, cnt), (want_pages, n_h))
+    p15 = build_report.build_reports(n_kpi_cat(15), "combined", tmp / "one15c", MMP)[0][1]
+    ys = sorted({round(json.loads(f.read_text(encoding="utf-8"))["position"]["y"]) for f in (p15 / "definition" / "pages").glob("*/visuals/*/visual.json")
+                 if "Scorecard" in json.loads((f.parents[2] / "page.json").read_text(encoding="utf-8")).get("displayName", "") and json.loads(f.read_text(encoding="utf-8"))["visual"]["visualType"] == "textbox"})
+    eq("scorecard: 15 KPIs fill 3 rows of 5 (three tile rows)", len([r for r in roles_of(p15) if r["role"] == "scorecard tile title"]) == 15, True)
+    eq("scorecard: the 15-KPI one-page report passes the checks", errors(check_report.check(p15, None, n_kpi_cat(15))) + errors(check_typography.check(p15)), [])
     failed = [n for n, ok in results if not ok]
     print(f"\n{len(results) - len(failed)}/{len(results)} self-tests passed")
     return 1 if failed else 0

@@ -9,7 +9,8 @@ pyExpression, or (autoPY, opt-in per KPI: "autoPY": true; default off) as CALCUL
 because TD (cut-off) KPIs may need their own PY.
 
   python developer/model_addons/gen_measures.py --catalogue C --model-measures M --out-dir OUT [--config reportStyle.json]
-         [--merge-into "<process> Measures.tmdl" ]      (writes a merged COPY into OUT, never in place)
+         [--merge-into "<process> Measures.tmdl" ]      (writes a merged COPY into OUT, never in place; the copy also gets each KPI's catalogue
+                                                         definition as its measure description where it has none, see descriptions_report.json)
 """
 import argparse
 import json
@@ -158,6 +159,34 @@ def generate(cat, model_measures=None, cfg=None):
     return {"tmdl": header + "\n" + "\n\n".join(blocks) + "\n", "emitted": emitted, "skipped": skipped, "assumptions": assumptions}
 
 
+def add_descriptions(tmdl_text, cat):
+    """Write each KPI's catalogue definition into its model measure as the TMDL description (a '///' line directly above the measure).
+    An existing description is never overwritten. Returns (new text, {"added": [...], "kept": [...], "kept_different": [...], "no_definition": [...]})."""
+    defs = {k["name"]: " ".join(k.get("definition", "").split()) for k in cat.get("kpis", [])}
+    out, rep = [], {"added": [], "kept": [], "kept_different": [], "no_definition": []}
+    seen = set()
+    for line in tmdl_text.split("\n"):
+        m = re.match(r"^\t(?:measure)\s+(?:'((?:[^']|'')+)'|([^\s=]+))\s*=", line)
+        if m:
+            name = (m.group(1) or m.group(2)).replace("''", "'")
+            if name in defs:
+                seen.add(name)
+                d = defs[name]
+                prev = out[-1].strip() if out else ""
+                if not d:
+                    rep["no_definition"].append(name)
+                elif prev.startswith("///"):
+                    rep["kept"].append(name)
+                    if prev[3:].strip().rstrip(".") != d.rstrip("."):
+                        rep["kept_different"].append(name)
+                else:
+                    out.append("\t/// " + d)
+                    rep["added"].append(name)
+        out.append(line)
+    rep["not_in_model"] = sorted(set(defs) - seen)
+    return "\n".join(out), rep
+
+
 def insert_into_table(tmdl_text, snippet_body):
     """Insert the generated measures before the table's partition (copy-then-fill; returns new text)."""
     m = re.search(r"^\tpartition ", tmdl_text, re.M)
@@ -186,7 +215,10 @@ def main(argv=None):
                                         "\n\n## Skipped\n" + ("\n".join(f"- {s['kpi']}: {s['reason']}" for s in r["skipped"]) or "- none") + "\n", encoding="utf-8")
     if a.merge_into:
         merged = insert_into_table(Path(a.merge_into).read_text(encoding="utf-8"), r["tmdl"])
+        merged, drep = add_descriptions(merged, cat)          # the catalogue definition becomes the measure description (never overwrites one)
         (out / f"{Path(a.merge_into).stem}.merged.tmdl").write_text(merged, encoding="utf-8", newline="\n")
+        (out / "descriptions_report.json").write_text(json.dumps(drep, indent=1, ensure_ascii=False), encoding="utf-8")
+        print(f"descriptions: added {len(drep['added'])}, kept {len(drep['kept'])} ({len(drep['kept_different'])} differ from the catalogue), no definition {len(drep['no_definition'])}, not in model {len(drep['not_in_model'])}")
     print(f"emitted {len(r['emitted'])} measures, skipped {len(r['skipped'])} -> {out}")
 
 

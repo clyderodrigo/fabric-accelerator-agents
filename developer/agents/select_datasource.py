@@ -153,7 +153,10 @@ def from_tmdl(folder, model_id=ZERO, workspace_id=ZERO, model_name="Semantic mod
     output file. Element ids are generated (uuid5 of model + names, so a re-run gives the same file); data types come from the TMDL
     dataType (measures: best effort from the format string). NOT yet proven: whether the service accepts a datasource built this way."""
     import uuid
-    ns = uuid.UUID(model_id) if model_id != ZERO else uuid.NAMESPACE_DNS
+    try:
+        ns = uuid.UUID(model_id) if model_id != ZERO else uuid.NAMESPACE_DNS
+    except ValueError:                       # a non-GUID id (a dry-run id such as dry-run-id-12): kept as it is in artifactId; element ids derive from it
+        ns = uuid.uuid5(uuid.NAMESPACE_DNS, model_id)
     els = []
     root = Path(folder)
     files = sorted(root.glob("*.tmdl")) if (root.name == "tables" or not (root / "tables").exists() and not list(root.rglob("tables/*.tmdl"))) else sorted(root.rglob("tables/*.tmdl"))   # the tables folder itself, or a model / definition folder

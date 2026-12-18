@@ -116,6 +116,7 @@ def generate(cat, model_measures=None, addons=None, cfg=None, window=None, selec
     fabricated = any(assumed.values())
     report_name = cfg["reportName"]
     lower = [k["name"] for k in info.values() if k["lower_better"]]
+    headset = C.headline_names(cat)
     warnings = [] if report_name else ["agentStyle.reportName is not set: the 'For full detail see ...' line is left out (no report name is invented)"]
     trims = []
     wf = window_facts(window) if window else None
@@ -182,13 +183,21 @@ def generate(cat, model_measures=None, addons=None, cfg=None, window=None, selec
         status_rule = "Say 'on track', 'watch' or 'off track' only for: " + ", ".join(status_kpis) + ". For any other KPI use no status word."
     else:
         status_rule = "Never say 'on track', 'watch' or 'off track': no KPI has a status here."
-    wording = ["Say 'better' or 'worse' by the KPI's direction. Lower is better for: " + (", ".join(lower) if lower else "none") + ".",
-               "Show names, never codes. " + status_rule,
-               "Without a status: give the gap vs target in pp (or the unit), e.g. 'N pp below the target of X'; no status word."] + list(cat.get("caveats", []))
+    # a pointer may replace a KPI list only when the glossary line of every listed KPI carries the same fact
+    ptr_targets = bool(tg) and present is not None and all(assumed[n] and (headset is None or n in headset) for n in tg)
+    ptr_status = bool(tg) and set(status_kpis) == set(tg)
 
-    headset = C.headline_names(cat)
+    def wording_lines(skip_headline=False, status_ptr=False, targets_ptr=False):
+        """skip_headline: the glossary already says 'lower is better' for every headline KPI, so the list names only the others."""
+        lw = [n for n in lower if not (skip_headline and headset is not None and n in headset)]
+        return ["Say 'better' or 'worse' by the KPI's direction. Lower is better for: " + (", ".join(lw) if lw else "none") + "."
+                + (" Headline KPIs state their direction in DEFINITIONS." if skip_headline and headset is not None else ""),
+                "Show names, never codes. " + ("Say 'on track', 'watch' or 'off track' only for the KPIs that have a target (see MEASURE RULES). For any other KPI use no status word."
+                                               if status_ptr and ptr_status else status_rule),
+                "Without a status: give the gap vs target in pp (or the unit), e.g. 'N pp below the target of X'; no status word."] + list(cat.get("caveats", []))
 
-    def glossary(mode, brief_nonhead=False):
+
+    def glossary(mode, brief_nonhead=False, compact=False):
         out = []
         for k in cat["kpis"]:
             i = info[k["name"]]
@@ -198,11 +207,16 @@ def generate(cat, model_measures=None, addons=None, cfg=None, window=None, selec
                 continue
             if mode == "short":
                 d = d.split(";")[0][:70].rstrip()
-            tail = f"({k.get('unit', '')}; {'lower' if i['lower_better'] else 'higher'} is better" + ("; ◆ assumed target" if assumed[k["name"]] else "") + ")"
+            if compact:
+                tail = f"({k.get('unit', '')}, {'lower' if i['lower_better'] else 'higher'} better" + (", ◆" if assumed[k["name"]] else "") + ")"
+            else:
+                tail = f"({k.get('unit', '')}; {'lower' if i['lower_better'] else 'higher'} is better" + ("; ◆ assumed target" if assumed[k["name"]] else "") + ")"
             if mode == "tiny":
-                out.append(f"{k['name']} ({k.get('unit', '')}, {'lower' if i['lower_better'] else 'higher'} better)")
+                out.append(f"{k['name']} ({k.get('unit', '')}, {'lower' if i['lower_better'] else 'higher'} better" + (", ◆ assumed target" if assumed[k["name"]] else "") + ")")
             else:
                 out.append(f"{k['name']}: {d} {tail}" if d else f"{k['name']} {tail}")
+        if brief_nonhead and headset is not None:
+            out.append("The definition of every KPI that has only name and unit above is in its model measure description.")
         out += list(cat.get("statusCodes", []))
         return "\n".join(out)
 
@@ -241,7 +255,7 @@ def generate(cat, model_measures=None, addons=None, cfg=None, window=None, selec
               "Say \"no matching data\" or \"query failed\" as it is; answer only the part that can be answered and label it partial."]
 
     def parts(gmode="full", q_cut=True, with_industry=True, play_n=4, with_insights=True, auto_syn=True, brief_nonhead=False, cut_n=None,
-              by_stage_line=True, narrow_n=None):
+              by_stage_line=True, narrow_n=None, lower_short=False, status_ptr=False, targets_ptr=False, tail_compact=False):
         syn = synonyms(auto_syn)
         if not q_cut:
             ql = [re.sub(r" By .*$", "", l) for l in qlines]
@@ -253,12 +267,15 @@ def generate(cat, model_measures=None, addons=None, cfg=None, window=None, selec
         else:
             ql = qlines
         mr = measure_rules[:1] + ([by_stage] if by_stage_line else []) + measure_rules[1:]
+        if targets_ptr and ptr_targets:
+            mr = [("Targets exist only for the KPIs marked ◆ in DEFINITIONS (assumed targets). For every other KPI say there is no target; never invent one."
+                   if m.startswith("Targets exist only for:") else m) for m in mr]
         bd = broad if not narrow_n else broad[:1] + [broad[1].replace(narrow_by(cat), ", ".join(narrow_by(cat).split(", ")[:narrow_n]), 1)] + broad[2:]
         return {"role": f"You are the analyst for {process} in {industry}, answering from the {process} Analytics model for managers and executives.",
                 "answer_style": answer_style_block(report_name, fabricated), "field_mapping": field_mapping,
                 "measure_rules": "\n".join("- " + m for m in mr), "questions": "\n".join(ql), "period_rules": "\n".join(period),
                 "data": "\n".join("- " + d for d in data),
-                "numbers": "\n".join(numbers), "wording_rules": "\n".join(wording), "glossary": glossary(gmode, brief_nonhead), "synonyms": ("\nSYNONYMS\n" + syn + "\n") if syn else "",
+                "numbers": "\n".join(numbers), "wording_rules": "\n".join(wording_lines(lower_short, status_ptr, targets_ptr)), "glossary": glossary(gmode, brief_nonhead, tail_compact), "synonyms": ("\nSYNONYMS\n" + syn + "\n") if syn else "",
                 "workflow": "\n".join(workflow), "playbook": "\n".join(playbook[:play_n]),
                 "insights": ("INSIGHTS\n" + "\n".join("- " + l for l in insights) + "\n") if with_insights else "",
                 "industry": industry_block if with_industry else "", "broad": "\n".join(bd), "not_available": "\n".join("- " + l for l in not_avail),
@@ -275,9 +292,13 @@ def generate(cat, model_measures=None, addons=None, cfg=None, window=None, selec
               ("narrowBy list shortened to 2 terms", dict(narrow_n=2)),
               ("INDUSTRY CONTEXT block removed", dict(with_industry=False)),
               ("'By stage' KPI line removed (the questions and the glossary name every KPI)", dict(by_stage_line=False)),
+              ("status-word list replaced by a pointer to the targets (same KPIs)", dict(status_ptr=True)),
+              ("targets list replaced by a pointer to the ◆ marks in DEFINITIONS", dict(targets_ptr=True)),
               ("business-question cut-by lists removed", dict(q_cut=False)),
-              ("glossary definitions shortened to one clause", dict(gmode="short")),
-              ("glossary reduced to name, unit and direction", dict(gmode="tiny"))]
+              ("'lower is better' list limited to KPIs whose glossary line has no direction", dict(lower_short=True)),
+              ("glossary tails compacted: '(unit, direction better, ◆)' instead of the full words", dict(tail_compact=True)),
+              ("glossary definitions shortened to one clause (headline KPIs keep a definition)", dict(gmode="short")),
+              ("LAST RESORT: glossary reduced to name, unit and direction (headline definitions dropped)", dict(gmode="tiny"))]
     ladder, kw = [("full", {})], {}
     for label, o in steps:
         kw = {**kw, **o}
@@ -310,7 +331,8 @@ def generate(cat, model_measures=None, addons=None, cfg=None, window=None, selec
     for st in cat["stages"]:
         for q in st["questions"]:
             tests.append({"check": f"{q['id']} answered with the listed KPIs", "question": q["text"]})
-    report = {"characters": len(text), "limit": cfg["maxChars"], "trims": trims, "kpis": len(cat["kpis"]), "headlineKpis": len(headset) if headset else None, "questions": len(qlines),
+    report = {"characters": len(text), "limit": cfg["maxChars"], "trims": trims, "kpis": len(cat["kpis"]), "headlineKpis": len(headset) if headset else None,
+              "headlineDefinitions": ("dropped" if any("LAST RESORT" in t[0] for t in trims) else "shortened" if any("shortened to one clause" in t[0] and "glossary" in t[0] for t in trims) else "full"), "questions": len(qlines),
               "missingFromModel": sorted(k["name"] for k in info.values() if not k["value"]), "warnings": warnings}
     return {"text": text, "questions": questions, "tests": tests, "report": report}
 

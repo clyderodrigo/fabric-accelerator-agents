@@ -214,40 +214,46 @@ def tile_fill(k):
 # ---------------------------------------------------------------------------------------------------------------
 # Scorecard (1280x720): one flat grid of fixed-width glass tiles, 5 columns, wraps to the next row; tiles fill the page height evenly
 # ---------------------------------------------------------------------------------------------------------------
-def tile_geometry(ctx):
-    cols = ctx.cfg.get("tileColumns")
-    if not cols:                                    # as many columns as the largest stage has KPIs (like the live scorecard), 3..6
-        big = max((len([n for n in ks if ctx.info[n]["kind"] != "contribution"]) for ks in C.stage_kpis(ctx.cat, headline_only=True).values()), default=5)
-        cols = max(3, min(6, big))
-    cols = int(cols)
-    tw = int((1232 - (cols - 1) * GAPX) / cols)
-    return cols, tw, TH
-
-
+ONE_PAGE_MAX = 15      # up to 15 headline KPIs go on ONE scorecard page: 5 columns x 3 rows
 HEAD, TH_MIN, SPARK_MIN = 30, 150, 45   # stage heading band, smallest tile height (leaves a 45 px sparkline), smallest sparkline
 WRAP_DY = 18                             # extra tile height when a title wraps to two lines (the content under the title moves down by this)
 
 
-def scorecard_wrap_dy(ctx):
-    """WRAP_DY when at least one headline tile title needs two lines at the scorecard tile width, else 0. Known before the pages are laid out,
-    so the row height (TH_MIN + WRAP_DY) and the pagination already count for the second title line."""
-    cols, tw, th = tile_geometry(ctx)
-    ks = [ctx.info[n] for ns in C.stage_kpis(ctx.cat, headline_only=True).values() for n in ns if ctx.info[n]["kind"] != "contribution"]
+def scorecard_names(ctx):
+    """{stage: [kpi names]} of the tiles on the scorecard: headline KPIs (all when none is marked), without contribution KPIs."""
+    return {st: [n for n in ks if ctx.info[n]["kind"] != "contribution"] for st, ks in C.stage_kpis(ctx.cat, headline_only=True).items()}
+
+
+def natural_cols(ctx):
+    cols = ctx.cfg.get("tileColumns")
+    if not cols:                                    # as many columns as the largest stage has KPIs (like the live scorecard), 3..6
+        cols = max(3, min(6, max((len(v) for v in scorecard_names(ctx).values()), default=5)))
+    return int(cols)
+
+
+def tile_geometry(ctx):
+    cols = getattr(ctx, "sc_cols", None) or natural_cols(ctx)      # ctx.sc_cols is set by layout_scorecard (5 in the compact one-page grid)
+    tw = int((1232 - (cols - 1) * GAPX) / cols)
+    return cols, tw, TH
+
+
+def scorecard_wrap_dy(ctx, cols):
+    """WRAP_DY when at least one headline tile title needs two lines at the tile width of `cols` columns, else 0. Known before the pages are
+    laid out, so the row height (TH_MIN + WRAP_DY) and the pagination already count for the second title line."""
+    tw = int((1232 - (cols - 1) * GAPX) / cols)
+    ks = [ctx.info[n] for ns in scorecard_names(ctx).values() for n in ns]
     ps = role("status pill")[1]
     return WRAP_DY if fit_titles(ctx, ks, tw - 20, 11, 10.5, "probe", stat=pill_w(ps) + 8, wrap=True, quiet=True).lines == 2 else 0
 
 
-def layout_scorecard(ctx, nav=False):
-    """Pages of rows: page = [(stage or None, [kpi names])]. A stage starts a new row group with its heading (like the live scorecard); a stage
-    with more KPIs than columns continues on the next row. KPIs that are 100% at total (contribution) get no tile."""
-    cols, tw, th = tile_geometry(ctx)
+def stage_pages(ctx, cols, nav=False):
+    """The stage-grouped layout: a heading per stage, a stage with more KPIs than columns continues on the next row; paginated by height."""
     rows = []
-    for stage, ks in C.stage_kpis(ctx.cat, headline_only=True).items():      # headline KPIs only; every KPI when none is marked
-        names = [n for n in ks if ctx.info[n]["kind"] != "contribution"]
+    for stage, names in scorecard_names(ctx).items():
         for i in range(0, len(names), cols):
             rows.append((stage if i == 0 else None, names[i:i + cols]))
     limit = 696 - (NAV_RESERVE if nav else 0)
-    wrap_dy = scorecard_wrap_dy(ctx)
+    wrap_dy = scorecard_wrap_dy(ctx, cols)
     pages, cur, used = [], [], 0
     for r in rows:
         need = TH_MIN + wrap_dy + GAPY + (HEAD if r[0] else 0)
@@ -257,6 +263,21 @@ def layout_scorecard(ctx, nav=False):
     if cur:
         pages.append(cur)
     return pages or [[]]
+
+
+def layout_scorecard(ctx, nav=False):
+    """Pages of rows: page = [(stage or None, [kpi names])]. A stage starts a new row group with its heading (like the live scorecard); a stage
+    with more KPIs than columns continues on the next row. KPIs that are 100% at total (contribution) get no tile.
+    When that layout needs more than one page but there are at most ONE_PAGE_MAX (15) KPIs, the tiles go into one flat grid of 5 columns x up to
+    3 rows on ONE page (in stage order, without stage headings: the headings are what made it overflow). Above 15 KPIs: a second page."""
+    cols = natural_cols(ctx)
+    pages = stage_pages(ctx, cols, nav)
+    names = [n for ns in scorecard_names(ctx).values() for n in ns]
+    if len(pages) > 1 and len(names) <= ONE_PAGE_MAX and not ctx.cfg.get("tileColumns"):
+        ctx.sc_cols = 5
+        return [[(None, names[i:i + 5]) for i in range(0, len(names), 5)]]
+    ctx.sc_cols = cols
+    return pages
 
 
 def sc_tile(ctx, R, page, k, x, y, tw, th, sizes):
@@ -292,9 +313,9 @@ def sc_tile(ctx, R, page, k, x, y, tw, th, sizes):
 
 
 def scorecard_pages(ctx, R, notes_obj=None, title=None, key="scorecard", nav=False, group_nav=False):
-    cols, tw, th = tile_geometry(ctx)
     out = []
-    plan = layout_scorecard(ctx, nav)
+    plan = layout_scorecard(ctx, nav)                       # sets ctx.sc_cols (5 in the compact one-page grid): geometry comes after it
+    cols, tw, th = tile_geometry(ctx)
     for pi, rows in enumerate(plan, 1):
         name = f"{title or ctx.cat['process'] + ' Scorecard'}" + (f" {pi}" if len(plan) > 1 else "")
         page = R.page(f"{key}{pi}", name, w=W_, h=H_)

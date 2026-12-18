@@ -19,7 +19,19 @@ SECTIONS = ["ROLE", "ANSWER STYLE", "FIELD MAPPING", "MEASURE RULES", "BUSINESS 
 STYLE_MD = (DEV / "agents" / "ANSWER_STYLE.md").read_text(encoding="utf-8")
 
 
-def check(text, cat, model_measures=None, max_chars=10000):
+def configured_report_name(config=None):
+    """agentStyle.reportName from a config file (CONFIG.json or an agentStyle JSON); without --config: build-output/DataAgent/agent_style.json,
+    then BUILD-CONFIG/CONFIG.json of the repo. None when no name is configured."""
+    from common import config as CFG
+    for p in ([Path(config)] if config else [DEV.parent / "build-output" / "DataAgent" / "agent_style.json", DEV.parent / "BUILD-CONFIG" / "CONFIG.json"]):
+        if p.exists():
+            return CFG.agent_cfg(p)["reportName"]
+    return None
+
+
+def check(text, cat, model_measures=None, max_chars=10000, report_name=None):
+    """report_name = agentStyle.reportName: the one report name the text may quote. A '<report name>' placeholder is always an error, and so is a
+    name built from the catalogue title ('<process> Scorecard x Performance') unless that IS the configured name."""
     out = []
     err = lambda m: out.append(("ERROR", m))
     n = len(text)
@@ -59,14 +71,19 @@ def check(text, cat, model_measures=None, max_chars=10000):
     for k in cat["kpis"]:
         line = next((l for l in defs.split("\n") if l.startswith(k["name"] + ":") or l.startswith(k["name"] + " (")), "")
         body = line[len(k["name"]) + 1:].strip() if line.startswith(k["name"] + ":") else ""
-        body = re.sub(r"\s*\([^()]*(higher|lower) is better[^()]*\)$", "", body).strip()
+        body = re.sub(r"\s*\([^()]*(higher|lower) (?:is )?better[^()]*\)$", "", body).strip()
         d = k.get("definition", "").strip().rstrip(".")
         if body and not d.startswith(body.rstrip(".")):
             err(f"glossary text for '{k['name']}' is not the catalogue definition: '{body[:60]}'")
         if not d and body:
             err(f"glossary invents a definition for '{k['name']}' (the catalogue has none)")
-    if "<report name>" in text or "Scorecard x Performance" in text:
-        err("the report name is a placeholder or built from the catalogue title: it must come from agentStyle.reportName")
+    built = f"{cat.get('process', '')} Scorecard x Performance"
+    rest = text.replace(report_name, "") if report_name else text      # what is left once the configured report name is taken out
+    if "<report name>" in text:
+        err("the report name is still the placeholder '<report name>': it must come from agentStyle.reportName")
+    elif "Scorecard x Performance" in rest or built in rest:
+        err("the report name is built from the catalogue title: it must come from agentStyle.reportName"
+            + (f" (configured: '{report_name}')" if report_name else " (none configured)"))
     if model_measures is not None:
         for k in cat["kpis"]:
             if (info[k["name"]]["value"] or k["name"]) not in model_measures:
@@ -112,8 +129,10 @@ def check_selection(text, cat, ds_doc, model_measures=None):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("instructions"); ap.add_argument("--catalogue", required=True); ap.add_argument("--model-measures"); ap.add_argument("--max-chars", type=int, default=10000)
+    ap.add_argument("--config", help="CONFIG.json or agentStyle JSON holding agentStyle.reportName (default: build-output/DataAgent/agent_style.json, then BUILD-CONFIG/CONFIG.json)")
     a = ap.parse_args(argv)
-    res = check(Path(a.instructions).read_text(encoding="utf-8"), C.load(a.catalogue), C.read_model_measures(a.model_measures) if a.model_measures else None, a.max_chars)
+    res = check(Path(a.instructions).read_text(encoding="utf-8"), C.load(a.catalogue), C.read_model_measures(a.model_measures) if a.model_measures else None, a.max_chars,
+                configured_report_name(a.config))
     for lvl, m in res:
         print(f"{lvl:5} {m}")
     n = sum(1 for l, _ in res if l == "ERROR")
