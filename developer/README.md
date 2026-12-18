@@ -53,7 +53,7 @@ else Off track; BLANK when value or target is blank or zero. A target is emitted
 `CALCULATE([KPI], SAMEPERIODLASTYEAR(Calendar[Date]))` unless `pyExpression` is given, and is listed in `ASSUMPTIONS.md` (to-date measures may need their own PY).
 
 ## Before / after (examples/chemical_sales/output)
-- **Agent instructions** (the pipeline's step-1 recipe emulated in `agent/instructions.before_his_recipe.md`, 1,329 chars; no glossary, no period rules, no ANSWER STYLE, no limit)
+- **Agent instructions** (the pipeline's step-1 recipe emulated in `agent/instructions.before_builder_recipe.md`, 1,329 chars; no glossary, no period rules, no ANSWER STYLE, no limit)
   -> `agent/instructions.md` 5,561 chars: ANSWER STYLE block with the diamond rule, field mapping, measure rules that name which KPIs have a target,
   business questions, period rules, numbers, glossary of all 14 KPIs, workflow, playbook, industry context. Examples per question go to
   `agent_questions.json` (10 per question at standard depth, 20 at extended) because they cannot fit under 10,000 chars next to the rest.

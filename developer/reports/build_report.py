@@ -52,7 +52,8 @@ def main(argv=None):
     ap.add_argument("--addons-manifest")
     ap.add_argument("--config")
     ap.add_argument("--model-id")
-    ap.add_argument("--builder-repo", "--his-repo", dest="builder_repo", help="path of the builder repo (templates/report is read from it); --his-repo is the old name")
+    ap.add_argument("--builder-repo", dest="builder_repo", help="path of the builder repo (templates/report is read from it)")
+    ap.add_argument("--his-repo", dest="builder_repo", help=argparse.SUPPRESS)      # old name, kept as a hidden alias
     a = ap.parse_args(argv)
     build_reports(a.catalogue, a.kind, a.out_dir, a.model_measures, a.addons_manifest, a.config, a.model_id, a.builder_repo)
 

@@ -21,7 +21,7 @@ from agents import gen_instructions, select_datasource  # noqa: E402
 from checks import run_all, list_bindings  # noqa: E402
 
 
-def his_recipe_baseline(cat):
+def builder_recipe_baseline(cat):
     """Emulation of data-agent-builder.md step 1 as written today (Role / Style / Business questions / Rules). For before/after only."""
     p, i = cat["process"], cat.get("industry", "")
     t = [f"Role: you are the analyst for {p} in {i} using the {p} Analytics model.",
@@ -72,9 +72,9 @@ def run(name, out, model_measures, samples=None, with_addons=True):
     (ag / "instructions.md").write_text(r["text"], encoding="utf-8", newline="\n")
     (ag / "agent_questions.json").write_text(json.dumps(r["questions"], indent=1, ensure_ascii=False), encoding="utf-8")
     (ag / "test_questions.md").write_text("# Test questions\n\n| Check | Question |\n|---|---|\n" + "\n".join(f"| {t['check']} | {t['question']} |" for t in r["tests"]) + "\n", encoding="utf-8")
-    (ag / "instructions.before_his_recipe.md").write_text(his_recipe_baseline(cat), encoding="utf-8")
+    (ag / "instructions.before_builder_recipe.md").write_text(builder_recipe_baseline(cat), encoding="utf-8")
     (ag / "agent_build.json").write_text(json.dumps(r["report"], indent=1, ensure_ascii=False), encoding="utf-8")
-    log.append(f"agent: instructions.md {r['report']['characters']} chars (his recipe baseline {len(his_recipe_baseline(cat))} chars), trims {[t[0] for t in r['report']['trims']] or 'none'}")
+    log.append(f"agent: instructions.md {r['report']['characters']} chars (his recipe baseline {len(builder_recipe_baseline(cat))} chars), trims {[t[0] for t in r['report']['trims']] or 'none'}")
     # H5 datasource selection on a synthetic datasource definition
     ds = ag / "datasource.sample_in.json"
     select_datasource.main(["--catalogue", str(ex / "catalogue.json"), "--make-sample", str(ds), "--model-measures", str(ex / "model_measures.json")])
