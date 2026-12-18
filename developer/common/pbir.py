@@ -117,18 +117,19 @@ class Page:
         return self.report.ent
 
     # ---- factories (all template based) ----------------------------------------------------------------------
-    def tile(self, seed, x, y, w, h, text, size, color="#113F79", fill="#FFFFFF", fill_transp=70, radius=12, pad=(6, 4, 10, 6), role="scorecard tile title"):
-        """Glass KPI tile: a textbox whose container is the card (live technique). The text is the tile title."""
-        return self._tile(seed, x, y, w, h, text, size, color, fill, fill_transp, radius, pad, role)
+    def tile(self, seed, x, y, w, h, text, size, color="#113F79", fill="#FFFFFF", fill_transp=70, radius=12, pad=(6, 4, 10, 6), role="scorecard tile title", kpi=None, lines=1):
+        """Glass KPI tile: a textbox whose container is the card (live technique). The text is the tile title.
+        kpi = the catalogue KPI name when the text is a short form; lines = 2 when the title wraps."""
+        return self._tile(seed, x, y, w, h, text, size, color, fill, fill_transp, radius, pad, role, kpi, lines)
 
-    def _tile(self, seed, x, y, w, h, text, size, color, fill, fill_transp, radius, pad, role):
+    def _tile(self, seed, x, y, w, h, text, size, color, fill, fill_transp, radius, pad, role, kpi=None, lines=1):
         name = self._next(seed)
         v = tpl.fill("glass_tile", name=name, x=x, y=y, w=w, h=h, z=self.z, text=text, size=size, color=color.lower(), fill=fill,
                      fill_transp=fill_transp, radius=radius, pad_top=pad[0], pad_bottom=pad[1], pad_left=pad[2], pad_right=pad[3])
         self.visuals.append({"$schema": VC, **v})
         if role:
             self.report.roles.append({"page": self.key, "visual": name, "role": role, "size": size, "text": text, "w": round(w - pad[2] - pad[3]), "h": round(h),
-                                      "template": "glass_tile"})
+                                      "template": "glass_tile", "kpi": kpi or text, "lines": lines})
         return v
 
     def edge(self, seed, x, y, w, m, h=2):

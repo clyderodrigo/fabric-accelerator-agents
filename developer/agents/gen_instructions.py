@@ -6,7 +6,9 @@ Importable: generate(cat, model_measures=None, addons=None, cfg=None, window=Non
 
 Deterministic: template (template/instructions.template.txt) + ANSWER_STYLE block (ANSWER_STYLE.md) + glossary built from kpis[]
 + period/caveat rules. HARD GATE: the text must be strictly shorter than cfg.maxChars (default 10,000); the generator trims in a
-fixed order and records every trim; if it still does not fit it exits with an error instead of writing a file.
+fixed order and records every trim. It never refuses while a trimmed version fits: it exits with an error (and writes no file) only when
+the core alone, with every trim applied, is still over the limit. Trim order, cheapest first: playbook, automatic TD synonyms, non-headline KPIs
+reduced to name + unit in the glossary, shorter cut-by lists, then the "By stage" line, narrowBy, industryContext, and last the whole glossary.
 """
 import argparse
 import json
@@ -128,8 +130,8 @@ def generate(cat, model_measures=None, addons=None, cfg=None, window=None, selec
     field_mapping = "\n".join(dims + ([f"- Calendar: {', '.join(cal_attrs)}"] if cal_attrs else []) + [f"- {r}" for r in cat.get("fieldRules", [])])
 
     td = [n for n in info if n.endswith(" TD")]
-    measure_rules = ["Use the measure named exactly as the KPI. Never build your own formula.",
-                     "By stage: " + " | ".join(f"{st}: {', '.join(v)}" for st, v in stages.items() if v)]
+    measure_rules = ["Use the measure named exactly as the KPI. Never build your own formula."]
+    by_stage = "By stage: " + " | ".join(f"{st}: {', '.join(v)}" for st, v in stages.items() if v)
     if td:
         measure_rules.append("Use the TD (to-date) measures for every year and every breakdown, never a plain total.")
         if any(info[n]["py"] for n in td):
@@ -184,11 +186,16 @@ def generate(cat, model_measures=None, addons=None, cfg=None, window=None, selec
                "Show names, never codes. " + status_rule,
                "Without a status: give the gap vs target in pp (or the unit), e.g. 'N pp below the target of X'; no status word."] + list(cat.get("caveats", []))
 
-    def glossary(mode):
+    headset = C.headline_names(cat)
+
+    def glossary(mode, brief_nonhead=False):
         out = []
         for k in cat["kpis"]:
             i = info[k["name"]]
             d = k.get("definition", "").strip().rstrip(".")      # the catalogue's own words only: nothing is invented
+            if brief_nonhead and headset is not None and k["name"] not in headset:
+                out.append(f"{k['name']} ({k.get('unit', '')})")     # name + unit only: the definition is dropped, the direction stays in WORDING RULES
+                continue
             if mode == "short":
                 d = d.split(";")[0][:70].rstrip()
             tail = f"({k.get('unit', '')}; {'lower' if i['lower_better'] else 'higher'} is better" + ("; ◆ assumed target" if assumed[k["name"]] else "") + ")"
@@ -233,27 +240,49 @@ def generate(cat, model_measures=None, addons=None, cfg=None, window=None, selec
     limits = ["Use only the model. Do not guess. If data is missing say so.",
               "Say \"no matching data\" or \"query failed\" as it is; answer only the part that can be answered and label it partial."]
 
-    def parts(gmode="full", q_cut=True, with_industry=True, play_n=4, with_insights=True, auto_syn=True):
+    def parts(gmode="full", q_cut=True, with_industry=True, play_n=4, with_insights=True, auto_syn=True, brief_nonhead=False, cut_n=None,
+              by_stage_line=True, narrow_n=None):
         syn = synonyms(auto_syn)
-        ql = qlines if q_cut else [re.sub(r" By .*$", "", l) for l in qlines]
+        if not q_cut:
+            ql = [re.sub(r" By .*$", "", l) for l in qlines]
+        elif cut_n:                                              # shorter cut-by lists: the first cut_n attributes of each question
+            ql = []
+            for st in cat["stages"]:
+                for q in st["questions"]:
+                    ql.append(f"{q['id']} {q['text']} Use {', '.join(q['kpis'])}. By {', '.join(c['attribute'] for c in q.get('cutBy', [])[:cut_n])}.")
+        else:
+            ql = qlines
+        mr = measure_rules[:1] + ([by_stage] if by_stage_line else []) + measure_rules[1:]
+        bd = broad if not narrow_n else broad[:1] + [broad[1].replace(narrow_by(cat), ", ".join(narrow_by(cat).split(", ")[:narrow_n]), 1)] + broad[2:]
         return {"role": f"You are the analyst for {process} in {industry}, answering from the {process} Analytics model for managers and executives.",
                 "answer_style": answer_style_block(report_name, fabricated), "field_mapping": field_mapping,
-                "measure_rules": "\n".join("- " + m for m in measure_rules), "questions": "\n".join(ql), "period_rules": "\n".join(period),
+                "measure_rules": "\n".join("- " + m for m in mr), "questions": "\n".join(ql), "period_rules": "\n".join(period),
                 "data": "\n".join("- " + d for d in data),
-                "numbers": "\n".join(numbers), "wording_rules": "\n".join(wording), "glossary": glossary(gmode), "synonyms": ("\nSYNONYMS\n" + syn + "\n") if syn else "",
+                "numbers": "\n".join(numbers), "wording_rules": "\n".join(wording), "glossary": glossary(gmode, brief_nonhead), "synonyms": ("\nSYNONYMS\n" + syn + "\n") if syn else "",
                 "workflow": "\n".join(workflow), "playbook": "\n".join(playbook[:play_n]),
                 "insights": ("INSIGHTS\n" + "\n".join("- " + l for l in insights) + "\n") if with_insights else "",
-                "industry": industry_block if with_industry else "", "broad": "\n".join(broad), "not_available": "\n".join("- " + l for l in not_avail),
+                "industry": industry_block if with_industry else "", "broad": "\n".join(bd), "not_available": "\n".join("- " + l for l in not_avail),
                 "limits": "\n".join(limits)}
 
     limit = cfg["maxChars"] - 1
-    ladder = [("full", dict()), ("playbook cut to 2 lines", dict(play_n=2)),
-              ("automatic TD synonyms removed (the TD rule covers them)", dict(play_n=2, auto_syn=False)),
-              ("business-question cut-by lists removed", dict(play_n=2, auto_syn=False, q_cut=False)),
-              ("INDUSTRY CONTEXT block removed", dict(play_n=2, auto_syn=False, q_cut=False, with_industry=False)),
-              ("glossary definitions shortened to one clause", dict(gmode="short", q_cut=False, with_industry=False, play_n=2, auto_syn=False)),
-              ("glossary reduced to name, unit and direction", dict(gmode="tiny", q_cut=False, with_industry=False, play_n=2, auto_syn=False))]
-    text = None
+    # cumulative ladder, cheapest first; each step keeps the options of the steps before it
+    steps = [("playbook cut to 2 lines", dict(play_n=2)),
+             ("automatic TD synonyms removed (the TD rule covers them)", dict(auto_syn=False))]
+    if headset is not None:
+        steps.append(("non-headline KPIs reduced to name + unit in the glossary", dict(brief_nonhead=True)))
+    steps += [("business-question cut-by lists shortened to 3 attributes", dict(cut_n=3)),
+              ("business-question cut-by lists shortened to 2 attributes", dict(cut_n=2)),
+              ("narrowBy list shortened to 2 terms", dict(narrow_n=2)),
+              ("INDUSTRY CONTEXT block removed", dict(with_industry=False)),
+              ("'By stage' KPI line removed (the questions and the glossary name every KPI)", dict(by_stage_line=False)),
+              ("business-question cut-by lists removed", dict(q_cut=False)),
+              ("glossary definitions shortened to one clause", dict(gmode="short")),
+              ("glossary reduced to name, unit and direction", dict(gmode="tiny"))]
+    ladder, kw = [("full", {})], {}
+    for label, o in steps:
+        kw = {**kw, **o}
+        ladder.append((label, dict(kw)))
+    text, cand = None, None
     for label, kw in ladder:
         cand = build_text(parts(**kw))
         if label != "full":
@@ -262,7 +291,8 @@ def generate(cat, model_measures=None, addons=None, cfg=None, window=None, selec
             text = cand
             break
     if text is None:
-        raise SystemExit(f"instructions cannot fit under {cfg['maxChars']} characters even after every trim ({len(cand)}): split the agent per stage or reduce the catalogue")
+        raise SystemExit(f"instructions cannot fit under {cfg['maxChars']} characters: the core alone (every trim applied, glossary at name + unit) is {len(cand)} characters; "
+                         "split the agent per stage or reduce the questions")
     questions = {"examplesPerQuestion": depth_n, "questions": [
         {"id": q["id"], "text": q["text"], "examples": examples_for(cat, info, q, depth_n)} for st in cat["stages"] for q in st["questions"]]}
     head = next((k["name"] for k in cat["kpis"]), "the headline KPI")
@@ -280,7 +310,7 @@ def generate(cat, model_measures=None, addons=None, cfg=None, window=None, selec
     for st in cat["stages"]:
         for q in st["questions"]:
             tests.append({"check": f"{q['id']} answered with the listed KPIs", "question": q["text"]})
-    report = {"characters": len(text), "limit": cfg["maxChars"], "trims": trims, "kpis": len(cat["kpis"]), "questions": len(qlines),
+    report = {"characters": len(text), "limit": cfg["maxChars"], "trims": trims, "kpis": len(cat["kpis"]), "headlineKpis": len(headset) if headset else None, "questions": len(qlines),
               "missingFromModel": sorted(k["name"] for k in info.values() if not k["value"]), "warnings": warnings}
     return {"text": text, "questions": questions, "tests": tests, "report": report}
 

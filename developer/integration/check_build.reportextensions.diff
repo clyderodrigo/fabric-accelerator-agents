@@ -1,0 +1,13 @@
+--- a/scripts/check_build.py
++++ b/scripts/check_build.py
+@@ -250,6 +250,10 @@
+         warn("no semantic model tables found: report field bindings not checked")
+         return
+     fields = {t: tmdl_fields(x) for t, x in tables.items()}
++    # report-level measures (definition/reportExtensions.json, written by the report generators) are valid bindings: they live in the report, not in the model
++    for ent in (load(r / "definition" / "reportExtensions.json") or {}).get("entities", []):
++        tables.setdefault(ent["name"], "")
++        fields.setdefault(ent["name"], set()).update(m["name"] for m in ent.get("measures", []))
+     bl, n = (blank_measures() or (set(), set()))[0], 0
+     for vf in sorted((r / "definition" / "pages").rglob("visual.json")):
+         found, where = [], f"{vf.parent.parent.parent.name}/{vf.parent.name}"

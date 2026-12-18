@@ -312,6 +312,101 @@ def main():
     eq("extractor: scrub words come from an argument; the built-in list holds only generic model words (no company, workspace or client name)", bool(ET.build_vocab("Acme").search("Acme Ltd")) and not ET.build_vocab().search("Acme Ltd") and set(ET.BASE_VOCAB.split("|")) <= {"SalesMeasures", "Revenue", "Customer", "Sales", "OTIF", "Orders", "abc_class", "[0-9a-f]{20}"}, True)
     t0 = GI.generate(cat, mm, None, CFG.agent_cfg(), win)
     eq("no report name in the config: the line is left out, with a warning", ("For full detail see" not in t0["text"]) and ("Scorecard x Performance" not in t0["text"]) and bool(t0["report"]["warnings"]), True)
+    # ---- integration round (18 Dec): headline KPIs, two-line / short tile titles, one navigator, longer trim ladder ----
+    MMP = EX / "model_measures.json"
+    def roles_of(path):
+        return json.loads((Path(str(path) + ".meta") / "roles.json").read_text(encoding="utf-8"))["roles"]
+    all_names = [k["name"] for k in cat["kpis"] if C.kpi_kind(k) != "contribution"]
+    hd = json.loads(json.dumps(cat))
+    marked = all_names[:3]
+    for k in hd["kpis"]:
+        k["headline"] = k["name"] in marked
+    hs = build_report.build_reports(hd, "hybrid", tmp / "h_hyb", MMP)[0][1]
+    hsc = build_report.build_reports(hd, "scorecard", tmp / "h_sc", MMP)[0][1]
+    hco = build_report.build_reports(hd, "combined", tmp / "h_co", MMP)[0][1]
+    sc_k = {r["kpi"] for r in roles_of(hsc) if r["role"] == "scorecard tile title"}
+    ov_k = {r["kpi"] for r in roles_of(hs) if r["role"] == "card/tile title" and r["page"] == "overview"}
+    dt_k = {r["kpi"] for r in roles_of(hco) if r["role"] == "card/tile title" and r["page"].startswith("detail:")}
+    eq("headline: the scorecard shows only the marked KPIs", sc_k, set(marked))
+    eq("headline: the overview shows only the marked KPIs", ov_k, set(marked))
+    eq("headline: detail pages keep every KPI of their questions (non-headline included)", len(dt_k - set(marked)) > 0, True)
+    eq("headline: coverage check passes on the headline-only scorecard and overview", [e for e in errors(check_report.check(hsc, mm, hd)) + errors(check_report.check(hs, mm, hd)) if "coverage" in e or "headline" in e], [])
+    expect("headline: a marked KPI missing from the scorecard is rejected", errors(check_report.check(mut2(hsc, "hk1", lambda d: False, lambda rl: rl.pop(next(i for i, r in enumerate(rl) if r["role"] == "scorecard tile title"))), None, hd)), "KPI coverage")
+    hd2 = json.loads(json.dumps(hd)); next(k for k in hd2["kpis"] if k["name"] == marked[0])["headline"] = False
+    expect("headline: a non-headline KPI on the scorecard is rejected", errors(check_report.check(hsc, None, hd2)), "headline rule")
+    eq("headline: none marked = every KPI (scorecard)", {r["kpi"] for r in roles_of(path) if r["role"] == "scorecard tile title"}, set(all_names))
+    # long tile titles: shortName is used as written, a long name wraps to two lines on the scorecard, and the checks pass
+    lg = json.loads(json.dumps(cat))
+    old = lg["kpis"][0]["name"]; long_name = "Supplier Payment Variance"
+    lg["kpis"][0].update(name=long_name, valueMeasure=old)
+    for st in lg["stages"]:
+        for q in st["questions"]:
+            q["kpis"] = [long_name if x == old else x for x in q["kpis"]]
+    lp = build_report.build_reports(lg, "scorecard", tmp / "lg", MMP)[0][1]
+    lr = [r for r in roles_of(lp) if r["role"] == "scorecard tile title"]
+    eq("long title: wraps to two lines on the scorecard and keeps the full name", [r["lines"] for r in lr if r["text"] == long_name] == [2] and any(r["text"] == long_name for r in lr), True)
+    eq("long title: no truncation error on the scorecard", [e for e in errors(check_report.check(lp, None, lg)) if "truncation" in e], [])
+    ls = json.loads(json.dumps(lg)); ls["kpis"][0]["shortName"] = "Avg Pmt Var"
+    sp = build_report.build_reports(ls, "scorecard", tmp / "ls", MMP)[0][1]
+    sr = [r for r in roles_of(sp) if r["role"] == "scorecard tile title"]
+    eq("shortName: the tile shows it, the role keeps the catalogue name, one line", [(r["text"], r["kpi"], r["lines"]) for r in sr if r["kpi"] == long_name], [("Avg Pmt Var", long_name, 1)])
+    eq("shortName: coverage and truncation pass", [e for e in errors(check_report.check(sp, None, ls)) if "coverage" in e or "truncation" in e], [])
+    eq("short_title: shortName wins, a fitting name stays, long words abbreviate, never cut below 3 words, nothing fits = full name",
+       (C.short_title({"name": "A long name", "shortName": "Short"}, lambda t: False)[0], C.short_title({"name": "Revenue TD"}, lambda t: True),
+        C.short_title({"name": "Average Supplier Payment Days"}, lambda t: len(t) <= 22), C.short_title({"name": "Revenue TD"}, lambda t: len(t) < 5)),
+       ("Short", ("Revenue TD", "name"), ("Avg Suppl. Pmt Days", "abbreviated"), ("Revenue TD", "name")))
+    # navigator: stages only (+ Overview / Scorecard), one font size in the whole report, never one button per page
+    for kind_, label0 in (("hybrid", "Overview"), ("combined", "Scorecard")):
+        pth = build_report.build_reports(cat, kind_, tmp / ("nav_" + kind_), MMP)[0][1]
+        rl = roles_of(pth)
+        navs = [r for r in rl if r["role"] == "navigator pill"]
+        n_stage = len([st for st in cat["stages"] if st["questions"]])
+        per_page = {}
+        for r in navs:
+            if r.get("template") == "nav_button":
+                per_page[r["page"]] = per_page.get(r["page"], 0) + 1
+        n_pages = len({r["page"] for r in rl if r["page"].startswith("detail:")})
+        eq(f"navigator ({kind_}): {n_stage} stage buttons + {label0} on every page, not one button per page", set(per_page.values()), {n_stage + 1})
+        eq(f"navigator ({kind_}): one size for every navigator pill in the report (nav, back, open)", len({r["size"] for r in navs}), 1)
+        eq(f"navigator ({kind_}): typography check passes", errors(check_typography.check(pth)), [])
+    eq("combined: the scorecard pages are all marked by the one 'Scorecard' button", {r["text"] for r in roles_of(hco) if r["role"] == "navigator pill" and r["page"].startswith("scorecard")} >= {"Scorecard"}, True)
+    # page title that is too long for its box shows the short form, no truncation error
+    eq("page titles: no truncation risk on the long-name build", [e for e in errors(check_report.check(build_report.build_reports(lg, "combined", tmp / "lg2", MMP)[0][1], None, lg)) if "page title" in e], [])
+    # instruction trim ladder with a 36-KPI catalogue (the Procurement size): headline KPIs keep their definitions, the rest shrink, nothing refuses while a trim fits
+    def big_cat(n_kpi=36, n_q=17, n_head=14):
+        dims = [{"dimension": d, "attribute": a} for d, a in (("Calendar", "Year"), ("Calendar", "Month"), ("Supplier", "Supplier Name"), ("Supplier", "Supplier Country"),
+                                                                 ("Item", "Item Name"), ("Item", "Item Group"), ("Facility", "Facility Name"), ("Warehouse", "Warehouse Name"))]
+        ks = [{"name": f"Procurement KPI number {i:02d}", "unit": ["EUR", "%", "days", "count"][i % 4], "betterWhen": "Lower" if i % 3 else "Higher",
+               "definition": f"Order lines counted in the period ({i})",
+               "specialisation": "generic", "headline": i < n_head} for i in range(n_kpi)]
+        stages = [{"name": f"Stage {j}", "questions": []} for j in range(4)]
+        for qi in range(n_q):
+            stages[qi % 4]["questions"].append({"id": f"Q{qi + 1}", "text": f"How is group {qi + 1} developing and what drives it?",
+                                                "kpis": [ks[(qi * 2) % n_kpi]["name"], ks[(qi * 2 + 1) % n_kpi]["name"]] + ([ks[(qi * 2 + 2) % n_kpi]["name"]] if qi % 2 else []),
+                                                "cutBy": [{"dimension": d["dimension"], "attribute": d["attribute"]} for d in dims[(qi % 3):(qi % 3) + 5]]})
+        used = {k for s_ in stages for q_ in s_["questions"] for k in q_["kpis"]}
+        stages[-1]["questions"][-1]["kpis"] += [k["name"] for k in ks if k["name"] not in used]
+        return {"industry": "Food and Beverage", "process": "Procurement and Suppliers", "stages": stages, "kpis": ks, "dimensions": dims}
+    bc = big_cat()
+    full_len = len(GI.generate(bc, None, None, dict(cfg_e, maxChars=99999))["text"])
+    rb = GI.generate(bc, None, None, dict(cfg_e, maxChars=10000))
+    names_b = [x[0] for x in rb["report"]["trims"]]
+    eq("36 KPIs: the untrimmed text is over the limit (the test is not vacuous)", full_len > 10000, True)
+    eq("36 KPIs: a trimmed version fits, so the generator does not refuse", len(rb["text"]) < 10000, True)
+    eq("trim order: non-headline glossary comes right after the synonyms, before cut-by lists, narrowBy and industryContext",
+       [i for i, x in enumerate(names_b) if "non-headline" in x][:1] == [2] and all("cut-by" not in x and "narrowBy" not in x and "INDUSTRY" not in x for x in names_b[:3]), True)
+    eq("headline KPIs keep their full glossary line, non-headline ones are name + unit", all((f"{k['name']}: " in rb["text"]) == k["headline"] for k in bc["kpis"]) and "Procurement KPI number 20 (" in rb["text"], True)
+    eq("check_agent accepts the trimmed 36-KPI text", errors(check_agent.check(rb["text"], bc, None)), [])
+    eq("report lists the headline count and the trims", rb["report"]["headlineKpis"] == 14 and bool(rb["report"]["trims"]), True)
+    try:
+        GI.generate(bc, None, None, dict(cfg_e, maxChars=3000)); raised = ""
+    except SystemExit as e:
+        raised = str(e)
+    eq("it fails only when the core alone is over the limit, and says so", "core alone" in raised, True)
+    nh = json.loads(json.dumps(bc))
+    for k in nh["kpis"]:
+        k.pop("headline")
+    eq("no headline marked: no non-headline step (every KPI is a headline KPI)", all("non-headline" not in x[0] for x in GI.generate(nh, None, None, dict(cfg_e, maxChars=10000))["report"]["trims"]), True)
     failed = [n for n, ok in results if not ok]
     print(f"\n{len(results) - len(failed)}/{len(results)} self-tests passed")
     return 1 if failed else 0

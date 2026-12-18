@@ -38,6 +38,7 @@ class Ctx:
         self.files.update({p.name: p for p in (REPORTS / "assets" / "logo").glob("*.*")})
         self.files.update({p.name: p for p in (REPORTS / "assets" / "live").glob("*.*")})      # tiny generic images the live templates reference
         self.warnings = []
+        self.nav_size = 12
         self.addons = set(addons or ())
         for i in self.info.values():
             for n in i["notes"]:
@@ -78,7 +79,7 @@ def common_size(ctx, texts, width, start, minimum, semibold=True, label=""):
     return size
 
 
-def header(ctx, R, page, title, slicers=(), s=1.0, fs=1.0, year=True):
+def header(ctx, R, page, title, slicers=(), s=1.0, fs=1.0, year=True, fallback=None):
     W = page.w
     page.bg_image = ctx.bg(W, page.h)
     R.use_image(page.bg_image)
@@ -96,7 +97,13 @@ def header(ctx, R, page, title, slicers=(), s=1.0, fs=1.0, year=True):
         page.slicer(seed, tbl, col, x, 0, w, 76 * s, head, default)
         x -= 8 * s
     avail = x - 53 * s - 8
-    size = F.fit_size(title, avail, 20 * fs, 14 * fs, True) or 14 * fs
+    margin = 6                                           # the check allows the box minus 2 px: keep a margin so a title never sits on the edge
+    size = F.fit_size(title, avail - margin, 20 * fs, 14 * fs, True)
+    if size is None:                                     # too long even at the minimum: show the short form (the page keeps its full display name)
+        short = fallback or title
+        title, how = C.short_title({"name": short}, lambda t: F.fit_size(t, avail - margin, 20 * fs, 14 * fs, True) is not None)
+        size = F.fit_size(title, avail - margin, 20 * fs, 14 * fs, True) or 14 * fs
+        ctx.warn(f"page title on '{page.display}' shown as '{title}' ({how}): the full title does not fit {round(avail)}px at 14pt")
     font, _, _ = role("page title")
     page.label("title", 53 * s, 16 * s, avail, 40 * s, title, size, "#FFFFFF", font=font, role="page title")
 
@@ -159,18 +166,41 @@ def pill_w(ps):
     return max(76, int(F.text_w("Off track", ps, True)) + CARD_INSET + 10)
 
 
-def fit_titles(ctx, ks, width, start, minimum, label, ind=0, stat=0):
-    """One title size per page: the largest at which every KPI name fits beside what shares its line (ind px for the industry badge,
-    stat px for a status pill on the title line)."""
-    size = start
+class Titles:
+    """Result of fit_titles: one size for the page, the text shown per KPI name, and the number of lines (2 when a tile title wraps)."""
+    def __init__(self, size, shown, lines):
+        self.size, self.shown, self.lines = size, shown, lines
+
+
+def fit_titles(ctx, ks, width, start, minimum, label, ind=0, stat=0, wrap=False, quiet=False):
+    """One title size per page: the largest at which every KPI title fits beside what shares its line (ind px for the industry badge,
+    stat px for a status pill on the title line). A kpis[].shortName is used as written. A name that does not fit on one line at the minimum
+    size wraps to two lines when wrap=True (scorecard tiles have the room); otherwise, or when two lines are not enough, it is abbreviated
+    (catalogue.short_title) and the page says so in the warnings."""
+    size, shown, lines = start, {}, 1
     for k in ks:
         w = width - (ind if k["industry"] else 0) - (stat if k["status"] else 0)
-        f = F.fit_size(k["name"], w, start, minimum, True)
+        raw = k["raw"]
+        txt = raw.get("shortName") or k["name"]
+        f = F.fit_size(txt, w, start, minimum, True)
+        if f is None and wrap and not raw.get("shortName"):
+            # line 1 shares its row with the status pill (width w), line 2 has the full width; word wrap loses some: never more than WRAP_FACTOR x the box
+            f2 = F.fit_size(txt, min(WRAP_FACTOR * width, w + width), start, minimum, True)
+            if f2 is not None:
+                lines, f = 2, f2
         if f is None:
-            ctx.warn(f"{label}: '{k['name']}' does not fit {round(w)}px even at {minimum}pt; shown at {minimum}pt (may clip)")
-            f = minimum
+            txt, how = C.short_title(raw, lambda t: F.fit_size(t, w, start, minimum, True) is not None)
+            f = F.fit_size(txt, w, start, minimum, True)
+            if not quiet:
+                ctx.warn(f"{label}: '{k['name']}' does not fit {round(w)}px at {minimum}pt; shown as '{txt}' ({how}); set kpis[].shortName to choose the text")
+            if f is None:
+                f = minimum
+        shown[k["name"]] = txt
         size = min(size, f)
-    return size
+    return Titles(size, shown, lines)
+
+
+WRAP_FACTOR = 1.8   # a two-line title fits when its one-line width is at most 1.8 x the box (check_report uses the same rule)
 
 
 def badge_w(ctx):
@@ -187,7 +217,7 @@ def tile_fill(k):
 def tile_geometry(ctx):
     cols = ctx.cfg.get("tileColumns")
     if not cols:                                    # as many columns as the largest stage has KPIs (like the live scorecard), 3..6
-        big = max((len([n for n in ks if ctx.info[n]["kind"] != "contribution"]) for ks in C.stage_kpis(ctx.cat).values()), default=5)
+        big = max((len([n for n in ks if ctx.info[n]["kind"] != "contribution"]) for ks in C.stage_kpis(ctx.cat, headline_only=True).values()), default=5)
         cols = max(3, min(6, big))
     cols = int(cols)
     tw = int((1232 - (cols - 1) * GAPX) / cols)
@@ -195,6 +225,16 @@ def tile_geometry(ctx):
 
 
 HEAD, TH_MIN, SPARK_MIN = 30, 150, 45   # stage heading band, smallest tile height (leaves a 45 px sparkline), smallest sparkline
+WRAP_DY = 18                             # extra tile height when a title wraps to two lines (the content under the title moves down by this)
+
+
+def scorecard_wrap_dy(ctx):
+    """WRAP_DY when at least one headline tile title needs two lines at the scorecard tile width, else 0. Known before the pages are laid out,
+    so the row height (TH_MIN + WRAP_DY) and the pagination already count for the second title line."""
+    cols, tw, th = tile_geometry(ctx)
+    ks = [ctx.info[n] for ns in C.stage_kpis(ctx.cat, headline_only=True).values() for n in ns if ctx.info[n]["kind"] != "contribution"]
+    ps = role("status pill")[1]
+    return WRAP_DY if fit_titles(ctx, ks, tw - 20, 11, 10.5, "probe", stat=pill_w(ps) + 8, wrap=True, quiet=True).lines == 2 else 0
 
 
 def layout_scorecard(ctx, nav=False):
@@ -202,14 +242,15 @@ def layout_scorecard(ctx, nav=False):
     with more KPIs than columns continues on the next row. KPIs that are 100% at total (contribution) get no tile."""
     cols, tw, th = tile_geometry(ctx)
     rows = []
-    for stage, ks in C.stage_kpis(ctx.cat).items():
+    for stage, ks in C.stage_kpis(ctx.cat, headline_only=True).items():      # headline KPIs only; every KPI when none is marked
         names = [n for n in ks if ctx.info[n]["kind"] != "contribution"]
         for i in range(0, len(names), cols):
             rows.append((stage if i == 0 else None, names[i:i + cols]))
     limit = 696 - (NAV_RESERVE if nav else 0)
+    wrap_dy = scorecard_wrap_dy(ctx)
     pages, cur, used = [], [], 0
     for r in rows:
-        need = TH_MIN + GAPY + (HEAD if r[0] else 0)
+        need = TH_MIN + wrap_dy + GAPY + (HEAD if r[0] else 0)
         if cur and used + need > limit - TOP + GAPY:
             pages.append(cur); cur, used = [], 0
         cur.append(r); used += need
@@ -220,20 +261,21 @@ def layout_scorecard(ctx, nav=False):
 
 def sc_tile(ctx, R, page, k, x, y, tw, th, sizes):
     n, X = k["name"], ctx.X
+    dy = WRAP_DY if sizes["lines"] == 2 else 0             # a wrapped title takes a second line: every tile on the page shifts its content down
     ext = X.build(k)
     fill, tr = tile_fill(k)
     bw = badge_w(ctx) if k["industry"] else 0
     ps = role("status pill")[1]
-    page.tile(f"t:{n}", x, y, tw, th, n, sizes["title"], fill=fill, fill_transp=tr, pad=(8, 4, 10, 6))
+    page.tile(f"t:{n}", x, y, tw, th, sizes["shown"][n], sizes["title"], fill=fill, fill_transp=tr, pad=(8, 4, 10, 6), kpi=n, lines=sizes["lines"])
     page.edge(f"e:{n}", x + 12, y, tw - 24, ext["edge"])
     if "status" in ext:                                   # pill on the title line, top right (as in the live scorecard)
         page.pill(f"p:{n}", x + tw - 8 - pill_w(ps), y + 7, pill_w(ps), 22, ext["status"], ext["pill_color"], ps)
     ix, iw = x + 10, tw - 20                              # one left edge for title, value, vs line, target
     if k["value"]:
-        page.value(f"v:{n}", ix, y + 28, iw, 36, ext["value"], sizes["value"], NAVY, F.worst_case_text(k))
+        page.value(f"v:{n}", ix, y + 28 + dy, iw, 36, ext["value"], sizes["value"], NAVY, F.worst_case_text(k))
     else:
-        page.label(f"nv:{n}", ix, y + 32, iw, 22, "value measure missing", 10, MUTED, role="caption")
-    cy = y + 66
+        page.label(f"nv:{n}", ix, y + 32 + dy, iw, 22, "value measure missing", 10, MUTED, role="caption")
+    cy = y + 66 + dy
     if "label" in ext:                                    # no PY measure -> no vs PY line; the space goes to the sparkline
         page.delta(f"d:{n}", ix, cy, iw, 20, ext["label"], ext["delta_color"], role("delta")[1], "▼ −99.9 pp vs PY")
         cy += 22
@@ -249,19 +291,20 @@ def sc_tile(ctx, R, page, k, x, y, tw, th, sizes):
         page.badge(f"b:{n}", x + tw - 8 - bw, y + th - 26 - 8, bw, 26, f"⬢ {ctx.badge}", bs, bcol)
 
 
-def scorecard_pages(ctx, R, notes_obj=None, title=None, key="scorecard", nav=False):
+def scorecard_pages(ctx, R, notes_obj=None, title=None, key="scorecard", nav=False, group_nav=False):
     cols, tw, th = tile_geometry(ctx)
     out = []
     plan = layout_scorecard(ctx, nav)
     for pi, rows in enumerate(plan, 1):
         name = f"{title or ctx.cat['process'] + ' Scorecard'}" + (f" {pi}" if len(plan) > 1 else "")
         page = R.page(f"{key}{pi}", name, w=W_, h=H_)
-        page.nav_label, page.nav_kind = ("Scorecard" if len(plan) == 1 else f"Scorecard {pi}"), "scorecard"
+        page.nav_label, page.nav_kind = ("Scorecard" if (len(plan) == 1 or group_nav) else f"Scorecard {pi}"), "scorecard"
         header(ctx, R, page, name)
         inner = tw - 20
         ks = [ctx.info[n] for _, names in rows for n in names]
         ps = role("status pill")[1]
-        sizes = {"title": fit_titles(ctx, ks, inner, 11, 10.5, f"{name} tile title", stat=pill_w(ps) + 8),
+        tt = fit_titles(ctx, ks, inner, 11, 10.5, f"{name} tile title", stat=pill_w(ps) + 8, wrap=True)
+        sizes = {"title": tt.size, "shown": tt.shown, "lines": tt.lines,
                  "value": common_size(ctx, [F.worst_case_text(k) for k in ks], inner, 22, 16, True, f"{name} card value")}
         limit = 696 - (NAV_RESERVE if nav else 0)
         heads = sum(1 for st, _ in rows if st)
@@ -354,7 +397,7 @@ def detail_pages(ctx, R, W=1280, H=720, fs=1.0, nav_reserve=NAV_RESERVE, decorat
             for d in non_cal:
                 if d not in seen and len(sl) < 2:
                     seen.add(d); sl.append(d)
-            header(ctx, R, page, disp, slicers=sl, s=s, fs=fs)
+            header(ctx, R, page, disp, slicers=sl, s=s, fs=fs, fallback=str(page_topic(q, ctx)))
             kp = [ctx.info[k] for k in q.get("kpis", []) if k in ctx.info][:6]
             cards = [k for k in kp if k["kind"] != "contribution"]           # contribution KPIs: no total card
             m, g = 24 * s, 12 * s
@@ -363,17 +406,18 @@ def detail_pages(ctx, R, W=1280, H=720, fs=1.0, nav_reserve=NAV_RESERVE, decorat
             while cols_k > 4 and any(F.fit_size(k["name"], (W - 2 * m - (cols_k - 1) * g) / cols_k - 20 * s, 12 * fs, 10.5 * fs, True) is None for k in cards):
                 cols_k -= 1
             cw = (W - 2 * m - (cols_k - 1) * g) / cols_k
-            tsize = fit_titles(ctx, cards, cw - 20 * s, 12 * fs, 10.5 * fs, f"{disp} tile title", stat=pill_w(role("status pill", fs)[1]) + 8)
+            tt = fit_titles(ctx, cards, cw - 20 * s, 12 * fs, 10.5 * fs, f"{disp} tile title", stat=pill_w(role("status pill", fs)[1]) + 8)
+            tsize = tt.size
             vsize = common_size(ctx, [F.worst_case_text(k) for k in cards], cw - 20 * s, 19.5 * fs, 16 * fs, True, f"{disp} card value")
             for i, k in enumerate(cards):
                 x, ext = m + i * (cw + g), X.build(k)
                 fill, tr = tile_fill(k)
                 pws = pill_w(role("status pill", fs)[1]) if "status" in ext else 0
-                if pws and F.text_w(k["name"], tsize, True) > cw - 6 - 10 - (pws + 14):
+                if pws and F.text_w(tt.shown[k["name"]], tsize, True) > cw - 6 - 10 - (pws + 14):
                     pws, low_pill = 0, True                    # a narrow tile: the pill goes bottom right (below the value), the title keeps its full width
                 else:
                     low_pill = False
-                page.tile(f"kt{i}", x, ky, cw, ch, k["name"], tsize, fill=fill, fill_transp=tr, pad=(6, 2, 10, (pws + 14) if pws else 6), role="card/tile title")
+                page.tile(f"kt{i}", x, ky, cw, ch, tt.shown[k["name"]], tsize, fill=fill, fill_transp=tr, pad=(6, 2, 10, (pws + 14) if pws else 6), role="card/tile title", kpi=k["name"])
                 page.edge(f"ke{i}", x + 12, ky, cw - 24, ext["edge"])
                 if k["value"]:
                     page.value(f"kv{i}", x + 10, ky + 24, cw - 20, 32, ext["value"], vsize, NAVY, F.worst_case_text(k), role="detail card value")
@@ -428,8 +472,44 @@ def stage_first_page_key(ctx, stage):
     return f"detail:{stage}:{st['questions'][0]['id']}"
 
 
+BACK_W = 190
+
+
+def nav_labels(ctx, kind, n_scorecard=1):
+    """Button labels of the bottom navigator: stages only (one button per stage), plus Overview (hybrid) or Scorecard (combined).
+    Never one button per detail page. A scorecard-only report has no stages: one button per scorecard page."""
+    stages = [st["name"] for st in ctx.cat["stages"] if st["questions"]]
+    if kind == "hybrid":
+        return ["Overview"] + stages
+    if kind == "combined":
+        return ["Scorecard"] + stages
+    if kind == "scorecard":
+        return ["Scorecard"] if n_scorecard == 1 else [f"Scorecard {i}" for i in range(1, n_scorecard + 1)]
+    return stages
+
+
+def nav_size(ctx, kind, n_scorecard=1):
+    """ONE navigator font size for the whole report (typography: one size per role): the largest size at which every button label,
+    the back button and the overview's 'Open <stage>' buttons fit."""
+    labels = nav_labels(ctx, kind, n_scorecard)
+    n = max(1, len(labels))
+    has_back = kind in ("hybrid", "combined")
+    bw = min(180, int((1232 - (n - 1) * 8) / n))
+    if has_back:
+        bw = min(bw, min(180, int((1232 - (BACK_W + 8) - (n - 1) * 8) / n)))
+    size = common_size(ctx, labels, bw - 48, 12, 10.5, True, "navigator")
+    if has_back:
+        size = min(size, common_size(ctx, ["‹ Back to overview" if kind == "hybrid" else "‹ Back to scorecard"], BACK_W - 28, 12, 10.5, True, "back button"))
+    if kind == "hybrid":
+        stages = [st["name"] for st in ctx.cat["stages"] if st["questions"]]
+        pw = (W_ - 48 - (len(stages) - 1) * 12) / max(1, len(stages))
+        size = min(size, common_size(ctx, [f"Open {st} ›" for st in stages], pw - 28, 12, 10.5, True, "open buttons"))
+    return size
+
+
 def add_navigation(ctx, R, kind):
-    """Bottom navigator at y=676 on every visible page; a 'Back' button on detail pages of hybrid / combined. Runs after all pages exist."""
+    """Bottom navigator at y=676 on every visible page; a 'Back' button on detail pages of hybrid / combined. Runs after all pages exist.
+    One button per stage (+ Overview / Scorecard), one font size everywhere."""
     vis = [p for p in R.pages if not p.tooltip]
     entries, back = [], None
     if kind == "hybrid":
@@ -443,19 +523,18 @@ def add_navigation(ctx, R, kind):
         entries += [(st["name"], stage_first_page_key(ctx, st["name"])) for st in ctx.cat["stages"] if st["questions"]]
     if len(vis) < 2:
         return
-    back_w = 190
+    size = ctx.nav_size
     for p in vis:
         has_back = bool(back) and getattr(p, "nav_kind", "") == "detail"
-        avail = 1232 - ((back_w + 8) if has_back else 0)
+        avail = 1232 - ((BACK_W + 8) if has_back else 0)
         bw = min(180, int((avail - (len(entries) - 1) * 8) / len(entries)))
         x = 24
-        size = common_size(ctx, [lb for lb, _ in entries], bw - 48, 12, 10.5, True, f"navigator on '{p.display}'")
         for label, key in entries:
             active = label == getattr(p, "nav_label", None)
             p.nav_button(f"nav:{label}", x, NAV_Y, bw, NAV_H, label, hid("page:" + key), icon_for(label, active), size, active)
             x += bw + 8
         if has_back:
-            p.back_button("back", 1280 - 24 - back_w, NAV_Y, back_w, NAV_H, back[0], hid("page:" + back[1]))
+            p.back_button("back", 1280 - 24 - BACK_W, NAV_Y, BACK_W, NAV_H, back[0], hid("page:" + back[1]), size=size)
 
 
 def hybrid_pages(ctx, R, notes_obj=None):
@@ -464,7 +543,7 @@ def hybrid_pages(ctx, R, notes_obj=None):
     ov.nav_label, ov.nav_kind = "Overview", "overview"
     header(ctx, R, ov, f"{ctx.cat['process']} Overview")
     ov.bg_color = "#F3F6FB"
-    kp_stage = C.stage_kpis(ctx.cat)
+    kp_stage = C.stage_kpis(ctx.cat, headline_only=True)
     stages = [(st["name"], [n for n in kp_stage[st["name"]] if ctx.info[n]["kind"] != "contribution"]) for st in ctx.cat["stages"] if st["questions"]]
     n = len(stages)
     gap, margin, top, bottom = 12, 24, TOP, 590
@@ -484,7 +563,8 @@ def hybrid_pages(ctx, R, notes_obj=None):
     bw0 = badge_w(ctx)
     shown_all = [ctx.info[k] for _, ks in stages for k in ks]
     iw = pw - 20
-    tsize = fit_titles(ctx, shown_all, iw - 20, 12, 10.5, "overview tile title", ind=(bw0 + 6) if compact else 0, stat=pill_w(ps) + 8)
+    tt = fit_titles(ctx, shown_all, iw - 20, 12, 10.5, "overview tile title", ind=(bw0 + 6) if compact else 0, stat=pill_w(ps) + 8)
+    tsize = tt.size
     vw = iw - 20 - (dw + 10 if compact else 0)
     vsize = common_size(ctx, [F.worst_case_text(k) for k in shown_all], vw, 22, 16, True, "overview card value")
     for si, (stage, names) in enumerate(stages):
@@ -499,7 +579,7 @@ def hybrid_pages(ctx, R, notes_obj=None):
             fill, tr = tile_fill(k)
             bw_ = bw0 if k["industry"] else 0
             pad_r = (pill_w(ps) + 14) if "status" in ext else 6
-            ov.tile(f"tt{si}_{ki}", x, y, iw, th, kn, tsize, fill=fill, fill_transp=tr, pad=(6 if compact else 8, 4, 10, pad_r), role="card/tile title")
+            ov.tile(f"tt{si}_{ki}", x, y, iw, th, tt.shown[kn], tsize, fill=fill, fill_transp=tr, pad=(6 if compact else 8, 4, 10, pad_r), role="card/tile title", kpi=kn)
             ov.edge(f"te{si}_{ki}", x + 12, y, iw - 24, ext["edge"])
             ty = y + (5 if compact else 7)
             if "status" in ext:
@@ -520,7 +600,7 @@ def hybrid_pages(ctx, R, notes_obj=None):
                 if bw_:
                     bf, bs, bcol = role("industry badge")
                     ov.badge(f"tg{si}_{ki}", x + iw - 8 - bw_, y + th - 26 - 6, bw_, 26, f"⬢ {ctx.badge}", bs, bcol)
-        ov.open_button(f"open{si}", px, bottom + 6, pw, 36, f"Open {stage} ›", hid("page:" + stage_first_page_key(ctx, stage)), f"Go to {stage}")
+        ov.open_button(f"open{si}", px, bottom + 6, pw, 36, f"Open {stage} ›", hid("page:" + stage_first_page_key(ctx, stage)), f"Go to {stage}", size=ctx.nav_size)
     footnote(ctx, R, ov, NAV_Y - 26, 1280, notes_page_obj=notes_obj)
     detail_pages(ctx, R, notes_obj=notes_obj)
 
@@ -537,19 +617,22 @@ def build(kind, cat, out_dir, model_measures=None, addons=None, cfg=None, repo=N
     rname = name or cfg.get("reportName") or default_names[kind]
     R = Report(rname, cfg, repo, ctx.assets(), measures_table=ctx.M)
     ctx.X = EXT.Measures(R, ctx)
+    sc_nav = kind == "combined" or (kind == "scorecard" and len(layout_scorecard(ctx, False)) > 1)
+    ctx.nav_size = nav_size(ctx, kind, len(layout_scorecard(ctx, sc_nav)) if kind in ("scorecard", "combined") else 1)
     notes_obj = notes_page(ctx, R)
     if kind == "hybrid":
         hybrid_pages(ctx, R, notes_obj)
     else:
         if kind in ("scorecard", "combined"):
             nav = kind == "combined" or len(layout_scorecard(ctx, False)) > 1
-            scorecard_pages(ctx, R, notes_obj, nav=nav)
+            scorecard_pages(ctx, R, notes_obj, nav=nav, group_nav=(kind == "combined"))
         if kind in ("performance", "combined"):
             detail_pages(ctx, R, notes_obj=notes_obj)
     add_navigation(ctx, R, kind)
     path = R.write(out_dir)
     meta = Path(str(path) + ".meta")
     (meta / "settings.json").write_text(json.dumps({"calendarTable": ctx.cal["table"], "measuresTable": ctx.M}, indent=1), encoding="utf-8")
+    (meta / "headline.json").write_text(json.dumps({"marked": sorted(C.headline_names(cat) or []), "allKpis": len(cat["kpis"]), "onScorecardOrOverview": sum(len(v) for v in C.stage_kpis(cat, headline_only=True).values())}, indent=1, ensure_ascii=False), encoding="utf-8")
     (meta / "warnings.json").write_text(json.dumps(ctx.warnings, indent=1, ensure_ascii=False), encoding="utf-8")
     (meta / "resolved_kpis.json").write_text(json.dumps({k: {x: v for x, v in i.items() if x != "raw"} for k, i in ctx.info.items()}, indent=1, ensure_ascii=False), encoding="utf-8")
     return path, ctx

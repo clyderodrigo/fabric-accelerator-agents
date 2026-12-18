@@ -77,6 +77,8 @@ def check(report, model_measures=None, catalogue=None, run_validator=False):
                 continue                                  # multi-line tooltip text
             if r["role"] == "chart title":
                 need = need / 2 + 20                           # chart titles wrap to a second line (titleWrap on)
+            if r.get("lines", 1) == 2:
+                need = need / 1.8                              # a tile title that wraps to two lines (the builder fits it at 1.8 x the box width)
             if need > r["w"] - 2:
                 bad += 1
                 err(f"truncation risk on page '{r['page']}': {r['role']} '{r['text'][:40]}' needs ~{round(need)}px, box is {r['w']}px (usable, after the container's inner inset)")
@@ -146,16 +148,20 @@ def check(report, model_measures=None, catalogue=None, run_validator=False):
     if n_spark or n_tbl or n_chart_v:
         ok(f"{n_spark} sparkline(s) >= 45px, {n_tbl} table(s) fit their width, no auto subtitle on {n_chart_v} chart/table visual(s)" if not any("sparkline on page" in m or "column widths" in m or "subTitle" in m for l, m in out if l == "ERROR") else "see errors above")
     if catalogue and meta.exists():
-        want = [k["name"] for k in catalogue["kpis"] if C.kpi_kind(k) != "contribution"]
-        sc = {r["text"] for r in roles if r["role"] == "scorecard tile title"}
-        ovt = {r["text"] for r in roles if r["role"] == "card/tile title" and r["page"] == "overview"}
+        head = C.headline_names(catalogue)             # scorecard and overview carry the headline KPIs (every KPI when none is marked)
+        want = [k["name"] for k in catalogue["kpis"] if C.kpi_kind(k) != "contribution" and (head is None or k["name"] in head)]
+        sc = {r.get("kpi") or r["text"] for r in roles if r["role"] == "scorecard tile title"}
+        ovt = {r.get("kpi") or r["text"] for r in roles if r["role"] == "card/tile title" and r["page"] == "overview"}
+        extra = [n for n in sc if head is not None and n not in head]
+        if extra:
+            err(f"headline rule: non-headline KPI(s) on the scorecard: {', '.join(sorted(extra))}")
         for label, have in (("scorecard", sc), ("overview", ovt)):
             if have:
                 miss = [n for n in want if n not in have]
                 if miss:
                     err(f"KPI coverage: {len(miss)} catalogue KPI(s) missing from the {label}: {', '.join(miss)} (a KPI must never be dropped silently)")
                 else:
-                    ok(f"KPI coverage: all {len(want)} catalogue KPIs are on the {label}")
+                    ok(f"KPI coverage: all {len(want)} {'headline ' if head is not None else ''}KPIs are on the {label}")
     counts = {}
     for pj in (rep / "definition" / "pages").glob("*/page.json"):
         pg = json.loads(pj.read_text(encoding="utf-8"))

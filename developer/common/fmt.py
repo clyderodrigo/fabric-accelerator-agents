@@ -56,7 +56,7 @@ def worst_case_text(info):
         return f"-{sym}9,999.9M"
     if c == "count":
         return "99,999"
-    return f"999,999.9M{unit_suffix(info)}" if c == "qty" else f"-999.9{unit_suffix(info)}"
+    return f"999.9M{unit_suffix(info)}" if c == "qty" else f"-999.9{unit_suffix(info)}"
 
 
 def text_w(text, pt, semibold=False):
